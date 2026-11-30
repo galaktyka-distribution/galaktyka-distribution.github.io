@@ -2748,7 +2748,7 @@ const aiI=()=>AIQ.list.filter(x=>!x.kind),aiE=()=>AIQ.list.filter(x=>x.kind==='e
 function axStaff(b,m){const k=b+'|'+m;axStaff.c=axStaff.c||{};if(axStaff.c[k])return axStaff.c[k];const o={units:0,sklad:0,log:0,admin:0,fund:0,tax:0};const sf=staffFor(b,m);
   if(sf)sf.rows.forEach(x=>{const u=x.units||1;const wd=x.dept==='admin'?wkDays(m):((((getDoc(x.dept,'plan',b,m)||{}).params)||{}).days||tueSat(m));o.units+=u;o[x.dept]=(o[x.dept]||0)+u;o.fund+=(x.pay==='shift'?z(x.przo)*wd+z(x.extra):z(x.przo)+z(x.extra))*u;o.tax+=z(x.f1)*0.45*u});return axStaff.c[k]=o}
 const AX_REFS={branches:'Філії',producers:'Виробники і бренди',positions:'Посади (штатні)',articles:'Статті УТ',logi:'Норми логістики',fleet:'Автопарк'};
-const AX_COLN={id:'Код',name:'Назва',aliases:'Синоніми',dept:'Підрозділ',line:'Стаття ЗП',pay:'Оплата',sec:'Розділ',no:'№',ut:'Стаття УТ',branch:'Філія',model:'Модель',fuel:'Пальне',rate:'Норма',cap:'Вантажність',art:'Стаття',price:'Ціна',type:'Тип',brands:'Бренди',key:'Ключ',trip_km:'Км за рейс',extra_pct:'Дод. пробіг, %',extra_km:'Дод. км',hired_trip:'Найманий рейс, грн',fuel_price:'Ціна пального, грн/л',gps:'GPS, шт',fleet:'Парк (вантажність: к-сть)',loader_rate:'Ставка вантажника',office_area:'Площа офісу, м²',office_price:'Оренда офісу, грн/м²',office_split:'Частка офісу',sklad_area:'Площа складу, м²',sklad_price:'Оренда складу, грн/м²',load:'Завантаження, %',loader:'Вантажник, грн',l100:'Пальне, л/100 км',parts_km:'Запчастини, грн/км',gps_price:'GPS, грн/шт',kara_hours:'Години роботи кари',tax_pct:'Податки ЗП, %',hired_cap:'Вантажність найманого',loader_default:'Вантажник за замовчуванням',value:'Значення'};
+const AX_COLN={id:'Код',name:'Назва',aliases:'Синоніми',dept:'Підрозділ',line:'Стаття ЗП',pay:'Оплата',sec:'Розділ',no:'№',ut:'Стаття УТ',branch:'Філія',model:'Модель',fuel:'Пальне',rate:'Норма',cap:'Вантажність',art:'Стаття',price:'Ціна',type:'Тип',brands:'Бренди',key:'Ключ',trip_km:'Км за рейс',extra_pct:'Дод. пробіг, %',extra_km:'Дод. км',hired_trip:'Найманий рейс, грн',hired_cap:'Найм: вантажність, кг',hired_load:'Найм: макс. завантаження, %',fuel_price:'Ціна пального, грн/л',gps:'GPS, шт',fleet:'Парк (вантажність: к-сть)',loader_rate:'Ставка вантажника',office_area:'Площа офісу, м²',office_price:'Оренда офісу, грн/м²',office_split:'Частка офісу',sklad_area:'Площа складу, м²',sklad_price:'Оренда складу, грн/м²',load:'Завантаження, %',loader:'Вантажник, грн',l100:'Пальне, л/100 км',parts_km:'Запчастини, грн/км',gps_price:'GPS, грн/шт',kara_hours:'Години роботи кари',tax_pct:'Податки ЗП, %',hired_cap:'Вантажність найманого',loader_default:'Вантажник за замовчуванням',value:'Значення'};
 function axTableWs(title,rows,cols){const ws={};const keys=cols||[...new Set(rows.flatMap(r=>Object.keys(r)))];ws['A1']={t:'s',v:title,s:XS.title};
   keys.forEach((k,j)=>ws[colL(j)+'3']={t:'s',v:AX_COLN[k]||k,s:XS.head});
   const cv=v=>v==null?'':Array.isArray(v)?(v.every(x=>x==null||typeof x!=='object')?v.join(', '):JSON.stringify(v)):typeof v==='object'?JSON.stringify(v):v;
@@ -2946,7 +2946,7 @@ ${q.note?`\nКОМЕНТАР КОРИСТУВАЧА (дотримуйся йог
 - {"t":"brand","op":"add|update","producer":"id виробника","id":"...","data":{"name":"...","aliases":["..."]}}
 - {"t":"position","op":"add|update","id":"... (для update — існуючий)","data":{"name":"...","dept":"sklad|log|admin","line":"zp_...","pay":"shift|salary","aliases":["..."]}}
 - {"t":"logi_param","key":"parts_km|gps_price|kara_hours|loader_default|hired_cap|tax_pct","data":{"value":число}}
-- {"t":"logi_branch","branch":"id філії","data":{"поле":число,...}}  (поля як у поточних нормах філій: trip_km, extra_pct, extra_km, hired_trip, fuel_price, gps, loader_rate, office_area, office_price, sklad_area, sklad_price ...)
+- {"t":"logi_branch","branch":"id філії","data":{"поле":число,...}}  (поля як у поточних нормах філій: trip_km, extra_pct, extra_km, hired_trip, hired_cap (кг на авто найму), hired_load (макс. завантаження найму, %), fuel_price, gps, loader_rate, office_area, office_price, sklad_area, sklad_price ...)
 - {"t":"logi_brand","brand":"id бренду","data":{"load":число,"loader":число}}
 - {"t":"logi_type","cap":число,"data":{"l100":число}}
 - {"t":"car","op":"add|update","no":"держномер","data":{...поля авто}}
@@ -4561,7 +4561,7 @@ function logiCalc(b,m){if(isY(m))return logiCalcY(logiCalc,b,m);const L=LGm(m),P
   let nw=0,nwW=0;Object.entries(kg).forEach(([bid,x])=>{const ln=((L.brands||{})[bid]||{}).load;nw+=x*(ln||100);nwW+=x});const norm=nwW?nw/nwW:100;
   const R=capAvg*norm/100,U=T*D;const ep=par.extra_pct??P.extra_pct??0;const E=U*ep/100;
   const ownCap=(U+E)*R,ownKg=Math.min(W,ownCap),H=Math.max(0,W-ownCap);
-  const Rh=R||z(L.hired_cap||4000)*norm/100;const Oh=H>0?Math.ceil(H/Rh):0;
+  const hCap=par.hired_cap??P.hired_cap,hLoad=par.hired_load??P.hired_load;const hCapU=z(hCap||capAvg||L.hired_cap||4000),hLoadU=hLoad??norm;const Rh=(hCap||hLoad!=null)?hCapU*hLoadU/100:(R||z(L.hired_cap||4000)*norm/100);const Oh=H>0&&Rh>0?Math.ceil(H/Rh):0;
   const tripKm=z(P.trip_km),ekm=z(P.extra_km);const km=U*tripKm+E*ekm;
   const fp=par.fuel_price??P.fuel_price??0;const hiredTrip=par.hired_trip??P.hired_trip??0;
   const st=staffLines(b,m,'log',D);
@@ -4569,7 +4569,7 @@ function logiCalc(b,m){if(isY(m))return logiCalcY(logiCalc,b,m);const L=LGm(m),P
   ['zp_drv','zp_drv_exp','zp_load','zp_load_exp','zp_mech','zp_log_office'].forEach(k=>{if(st.lines[k])lines[k]=r2(st.lines[k])});
   const tax=Object.values(st.tax).reduce((a,x)=>a+x,0);if(st.from)lines.tax=r2(tax);
   return {lines,src:{fuel:'calc',parts:'calc',hired:'calc',gps:'calc',...Object.fromEntries(Object.keys(lines).filter(k=>/^zp_|^tax$/.test(k)).map(k=>[k,'staff']))},
-    m:{W,D,T,capAvg,l100,norm,R,U,E,ep,ownCap,ownKg,H,Oh,Rh,km,tripKm,ekm,fp,hiredTrip,perDay:D?W/D:0,ownPerDay:D?ownCap/D:0,load:(U+E)&&R?ownKg/((U+E)*R)*100:0,kg,staffFrom:st.from,staffCnt:st.cnt}}}
+    m:{W,D,T,capAvg,l100,norm,R,U,E,ep,ownCap,ownKg,H,Oh,Rh,hCapU,hLoadU,hSet:!!(hCap||hLoad!=null),km,tripKm,ekm,fp,hiredTrip,perDay:D?W/D:0,ownPerDay:D?ownCap/D:0,load:(U+E)&&R?ownKg/((U+E)*R)*100:0,kg,staffFrom:st.from,staffCnt:st.cnt}}}
 function skladCalc(b,m,salesSum){if(isY(m))return logiCalcY(skladCalc,b,m);const L=LGm(m),P=(L.branches||{})[b]||{};const doc=getDoc('sklad','plan',b,m);const par=(doc&&doc.params)||{};
   const D=par.days||tueSat(m);const kg=planKg(b,m);const W=Object.values(kg).reduce((a,x)=>a+x,0);
   let N=0;Object.entries(kg).forEach(([bid,x])=>{const nl=((L.brands||{})[bid]||{}).loader||z(L.loader_default||900);N+=x/nl/D});const Nr=Math.ceil(N*10-1e-9)/10;
@@ -4856,10 +4856,10 @@ function renderLogiPage(v,secId){const sec=SEC[secId];v.innerHTML='';const p=doc
     det.innerHTML='<summary>Параметри місяця і розрахунок по кроках</summary>';const g=document.createElement('div');g.className='lggrid';
     const par=(doc&&doc.params)||{};const fld=(k,lab,def,u)=>{const w=document.createElement('label');w.className='f';w.innerHTML=`${lab} <span class="hint">(довідник: ${def??'—'}${u?' '+u:''})</span>`;const i=document.createElement('input');i.className='t';i.inputMode='decimal';i.value=par[k]!=null?String(par[k]).replace('.',','):'';i.placeholder=def!=null?String(def):'';i.readOnly=ro;
       i.onchange=()=>{const n=parse(i.value);const id=ensureDoc(secId);const d=S.docs[id];d.params=Object.assign({},d.params);if(n==null||Number.isNaN(n))delete d.params[k];else d.params[k]=n;queueSave(id);render()};w.append(i);g.append(w)};
-    fld('fuel_price','Ціна пального, грн/л',P.fuel_price);fld('days','Робочих днів',tueSat(S.month));fld('extra_pct','Доп. ходки, %',P.extra_pct,'%');fld('hired_trip','Найм, грн за ходку',P.hired_trip);
+    fld('fuel_price','Ціна пального, грн/л',P.fuel_price);fld('days','Робочих днів',tueSat(S.month));fld('extra_pct','Доп. ходки, %',P.extra_pct,'%');fld('hired_trip','Найм, грн за ходку',P.hired_trip);fld('hired_cap','Найм: вантажність авто, кг',P.hired_cap);fld('hired_load','Найм: макс. завантаження, %',P.hired_load,'%');
     det.append(g);
     const steps=[['Вага плану продажів',f0(M.W)+' кг'],['Робочих днів (Вт–Сб)',M.D],['Авто в доставці (перших ходок на день)',M.T],['Середня вантажопідйомність',fmt(M.capAvg,0)+' кг'],['Норма завантаження (зважена за брендами)',fmt(M.norm,1)+'%'],['Ефективна вага 1 ходки',fmt(M.R,0)+' кг'],
-      ['Перших ходок за місяць',fmt(M.U)+' = '+M.T+' × '+M.D],['Доп. ходок',fmt(M.E,1)+' = '+fmt(M.U)+' × '+fmt(M.ep,1)+'%'],['Може вивезти свій транспорт',f0(M.ownCap)+' кг'],['Вивозить найм',f0(M.H)+' кг → '+M.Oh+' ходок'],
+      ['Перших ходок за місяць',fmt(M.U)+' = '+M.T+' × '+M.D],['Доп. ходок',fmt(M.E,1)+' = '+fmt(M.U)+' × '+fmt(M.ep,1)+'%'],['Може вивезти свій транспорт',f0(M.ownCap)+' кг'],['Найм: вага 1 ходки',fmt(M.Rh,0)+' кг = '+fmt(M.hCapU,0)+' кг × '+fmt(M.hLoadU,1)+'%'+(M.hSet?'':' (як у свого авто / за замовч.)')],['Вивозить найм',f0(M.H)+' кг → '+M.Oh+' ходок'],
       ['Кілометраж',fmt(M.km)+' км = '+fmt(M.U)+' × '+fmt(M.tripKm)+' + '+fmt(M.E,1)+' × '+fmt(M.ekm)],['Середня витрата пального',fmt(M.l100,2)+' л/100 км']];
     const st=document.createElement('table');st.className='grid lgsteps';st.innerHTML='<tbody>'+steps.map(([a,b])=>`<tr><td class="lbl">${a}</td><td class="n">${b}</td></tr>`).join('')+'</tbody>';det.append(st);p.append(det)}
   // бренди
@@ -5004,7 +5004,7 @@ function refsLogi(wrap){const L=S.logi||(S.logi={types:[],branches:{},brands:{}}
   // філії
   const caps=L.types.map(t=>String(t.cap)).sort((a,c)=>a-c);const h2=document.createElement('h3');h2.className='lgh';h2.textContent='Філії';p.append(h2);
   const tw=document.createElement('div');tw.className='tw';const t=document.createElement('table');t.className='grid lgsteps lgref';
-  const cols=[['trip_km','Ходка, км'],['extra_pct','Доп. ходки, %'],['extra_km','Доп. ходка, км'],['hired_trip','Найм, грн/ходка'],['fuel_price','Пальне, грн/л'],['gps','GPS, шт'],['loader_rate','Вантажник, грн/зміна'],['sklad_area','Склад, м²'],['sklad_price','Склад, грн/м²']];
+  const cols=[['trip_km','Ходка, км'],['extra_pct','Доп. ходки, %'],['extra_km','Доп. ходка, км'],['hired_trip','Найм, грн/ходка'],['hired_cap','Найм, кг/авто'],['hired_load','Найм, макс. завант. %'],['fuel_price','Пальне, грн/л'],['gps','GPS, шт'],['loader_rate','Вантажник, грн/зміна'],['sklad_area','Склад, м²'],['sklad_price','Склад, грн/м²']];
   t.innerHTML='<thead><tr><th>Філія</th>'+cols.map(([,n])=>`<th class="n">${n}</th>`).join('')+'<th>Авто в доставці: вантажопідйомність × кількість</th></tr></thead>';const tb=document.createElement('tbody');
   L.branches=L.branches||{};branches().forEach(b=>{const o=L.branches[b.id]=L.branches[b.id]||{};const tr=document.createElement('tr');tr.innerHTML=`<td class="lbl">${esc(b.name)}</td>`;
     cols.forEach(([k])=>{const td=document.createElement('td');td.className='n';td.append(num(o,k,70));tr.append(td)});
