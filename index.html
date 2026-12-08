@@ -4578,11 +4578,12 @@ function skladCalc(b,m,salesSum){if(isY(m))return logiCalcY(skladCalc,b,m);const
   const tp=z(L.tax_pct||45)/100;const taxOther=Object.entries(st.tax).filter(([k])=>k!=='zp_loaders').reduce((a,[,x])=>a+x,0);
   const lines={zp_loaders:r2(Nr*rate*D)};['zp_store','zp_head'].forEach(k=>{if(st.lines[k])lines[k]=r2(st.lines[k])});
   lines.tax=r2(taxOther+Nr*f1*tp);
+  const sL=st.cnt.zp_loaders||0,hN=sL>0?Math.max(0,Math.round((Nr-sL)*10)/10):0;if(sL>0&&W)lines.hired=r2(hN*rate*D);
   const vals=(doc&&doc.values)||{};const area=vals.area??P.sklad_area,price=vals.price??P.sklad_price;if(area!=null&&price!=null)lines.rent=r2(area*price);
   const kara=(FLm(m).forklifts||[]).filter(x=>x.branch===b);const kh=z(L.kara_hours||8);
   if(kara.length)lines.fuel_kara=r2(kara.reduce((a,x)=>a+z(x.rate)*kh*D*z(x.price),0));
-  const src={zp_loaders:'calc',tax:'calc',rent:'calc',fuel_kara:'calc',zp_store:'staff',zp_head:'staff'};
-  return {lines,src,m:{W,D,N,Nr,rate,f1,staffLoaders:st.cnt.zp_loaders||0,staffFrom:st.from,area,price,kara:kara.length,kg}}}
+  const src={zp_loaders:'calc',tax:'calc',rent:'calc',fuel_kara:'calc',hired:'calc',zp_store:'staff',zp_head:'staff'};
+  return {lines,src,m:{W,D,N,Nr,hN,rate,f1,staffLoaders:st.cnt.zp_loaders||0,staffFrom:st.from,area,price,kara:kara.length,kg}}}
 
 
 // ---------- Логістика / Склад: факт у тому ж вигляді, що й план ----------
@@ -4792,7 +4793,7 @@ function renderLogiFact(v,secId){const sec=SEC[secId];v.innerHTML='';const p=doc
   // статті
   const L=sec.lines.filter(l=>!l[3]);
   const how=secId==='log'?{fuel:`${fmt(M.km)} км ÷ 100 × ${fmt(M.l100,2)} л × ${fmt(M.fp,2)} грн/л`,parts:`${fmt(M.km)} км × ${fmt(LG().parts_km,2)} грн/км`,hired:M.Oh?`${f0(M.H)} кг ÷ ${fmt(M.Rh,0)} кг = ${M.Oh} ходок × ${fmt(M.hiredTrip)} грн`:'власний транспорт вивозить усе',gps:`${fmt(z(((LG().branches||{})[S.branch]||{}).gps))} трекерів × ${fmt(LG().gps_price)} грн`,tax:`${fmt(LG().tax_pct||45)}% від ф1 штатного`}
-    :{zp_loaders:`${fmt(M.Nr,1)} осіб × ${fmt(M.rate)} грн × ${M.D} днів`,tax:`${fmt(LG().tax_pct||45)}% від ф1 штатного`,rent:M.area!=null?`${fmt(M.area,1)} м² × ${fmt(M.price,2)} грн`:'',fuel_kara:`${M.kara} навантажувач. × ${fmt(LG().kara_hours||8)} год × ${M.D} днів × норма × ціна`,breakage:'0,01% від продажів'};
+    :{hired:`(${fmt(M.Nr,1)} за нормою − ${fmt(M.staffLoaders)} у штатному) = ${fmt(M.hN||0,1)} осіб × ${fmt(M.rate)} грн × ${M.D} днів`,zp_loaders:`${fmt(M.Nr,1)} осіб × ${fmt(M.rate)} грн × ${M.D} днів`,tax:`${fmt(LG().tax_pct||45)}% від ф1 штатного`,rent:M.area!=null?`${fmt(M.area,1)} м² × ${fmt(M.price,2)} грн`:'',fuel_kara:`${M.kara} навантажувач. × ${fmt(LG().kara_hours||8)} год × ${M.D} днів × норма × ціна`,breakage:'0,01% від продажів'};
   const srcOf=k=>OV&&k in OV.vals?'staff':(mode==='auto'&&hasKg&&R.lines[k]!=null)?R.src[k]||'calc':'man';
   const tw=document.createElement('div');tw.className='tw';const t=document.createElement('table');t.className='grid lgt lgf';
   t.innerHTML='<thead><tr><th>Стаття</th><th class="n">Факт, грн</th><th class="n">План, грн</th><th class="n">Відхилення</th><th>Джерело плану</th><th>Як рахується план</th></tr></thead>';
@@ -4842,7 +4843,7 @@ function renderLogiPage(v,secId){const sec=SEC[secId];v.innerHTML='';const p=doc
   t.innerHTML=`<thead><tr><th>Стаття</th><th class="n">${mode==='auto'?'Сума, грн':'Внесено, грн'}</th><th>Джерело</th>${mode!=='auto'?'<th class="n">За нормами, грн</th>':''}<th>Як рахується</th></tr></thead>`;
   const tb=document.createElement('tbody');let tot=0,totN=0;
   const how=secId==='log'?{fuel:`${fmt(M.km)} км ÷ 100 × ${fmt(M.l100,2)} л × ${fmt(M.fp,2)} грн/л`,parts:`${fmt(M.km)} км × ${fmt(LG().parts_km,2)} грн/км`,hired:M.Oh?`${f0(M.H)} кг ÷ ${fmt(M.Rh,0)} кг = ${M.Oh} ходок × ${fmt(M.hiredTrip)} грн`:'власний транспорт вивозить усе',gps:`${fmt(z(((LG().branches||{})[S.branch]||{}).gps))} трекерів × ${fmt(LG().gps_price)} грн`,tax:`${fmt(LG().tax_pct||45)}% від офіційної частини (ф1) штатного`}
-    :{zp_loaders:`${fmt(M.Nr,1)} осіб × ${fmt(M.rate)} грн × ${M.D} днів`,tax:`${fmt(LG().tax_pct||45)}% від ф1 штатного (вантажники — за нормою)`,rent:M.area!=null?`${fmt(M.area,1)} м² × ${fmt(M.price,2)} грн`:'',fuel_kara:`${M.kara} навантажувач. × ${fmt(LG().kara_hours||8)} год × ${M.D} днів × норма × ціна`,breakage:'0,01% від продажів, якщо не внесено'};
+    :{hired:`(${fmt(M.Nr,1)} за нормою − ${fmt(M.staffLoaders)} у штатному) = ${fmt(M.hN||0,1)} осіб × ${fmt(M.rate)} грн × ${M.D} днів`,zp_loaders:`${fmt(M.Nr,1)} осіб × ${fmt(M.rate)} грн × ${M.D} днів`,tax:`${fmt(LG().tax_pct||45)}% від ф1 штатного (вантажники — за нормою)`,rent:M.area!=null?`${fmt(M.area,1)} м² × ${fmt(M.price,2)} грн`:'',fuel_kara:`${M.kara} навантажувач. × ${fmt(LG().kara_hours||8)} год × ${M.D} днів × норма × ціна`,breakage:'0,01% від продажів, якщо не внесено'};
   L.filter(([k])=>selK.includes(k)).forEach(([k,n])=>{const auto=!KP.has(k)&&((mode==='auto'&&R.lines[k]!=null)||!!(OV&&k in OV.vals));const tr=document.createElement('tr');tr.dataset.k=k;const v0=lineVal(k);tot+=z(v0);totN+=z(R.lines[k]);
     const td0=`<td class="lbl">${n}</td>`;const ent=val(secId,k,S.scen);const src=OV&&k in OV.vals?'staff':auto?R.src[k]||'calc':(ent==null&&z(v0)?'calc':'man');const tag=`<span class="lsrc ${LSRC[src][1]}">${LSRC[src][0]}</span>`;
     tr.innerHTML=td0;const td=document.createElement('td');td.className='n';if(auto)td.textContent=fmt(Math.round(v0));else{const i=cellInput(secId,k,ro,null);if(ent==null&&z(v0)){const inp=i.tagName==='INPUT'?i:i.querySelector('input');if(inp){inp.placeholder=fmt(Math.round(v0));inp.title='Розраховано автоматично: '+fmt(Math.round(v0))+' грн. Впишіть суму, щоб замінити.'}}td.append(i)}tr.append(td);
