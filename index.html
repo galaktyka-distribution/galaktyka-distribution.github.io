@@ -1802,7 +1802,7 @@ const SECTIONS=[
 ];
 const SEC=Object.fromEntries(SECTIONS.map(s=>[s.id,s]));
 const STAFF_DEPTS={sklad:{n:'Склад',lines:['zp_loaders','zp_store','zp_head']},log:{n:'Логістика',lines:['zp_drv','zp_drv_exp','zp_load','zp_load_exp','zp_mech','zp_log_office']},admin:{n:'Адмін',lines:['zp_director','zp_deputy','zp_auditor','zp_acc','zp_ot','zp_clean']}};
-const lineName=(sec,k)=>{const l=(SEC[sec].lines||[]).find(x=>x[0]===k);return l?l[1]:k};
+const lineName=(sec,k)=>{const l=(((SEC[sec]||{}).lines)||[]).find(x=>x[0]===k);return l?l[1]:k};
 const ST={draft:'Чернетка',submitted:'Подано',approved:'Затверджено',returned:'Повернуто'};
 
 // ---------- Стан ----------
