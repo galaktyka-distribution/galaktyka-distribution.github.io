@@ -3805,24 +3805,44 @@ function expSheet(title,sub,X){const ws={},rows=[];const A=(c,r)=>colL(c)+(r+1);
   ws['!ref']=`A1:G${r+2}`;ws['!cols']=[{wch:54},{wch:15},{wch:9},{wch:15},{wch:9},{wch:14},{wch:10}];ws['!rows']=rows;ws['!freeze']={xSplit:1,ySplit:4};ws['!outline']={above:true};return ws}
 function expHas(b,m){const ms=isY(m)?ymList(yOf(m)):[m];return ms.some(x=>SECTIONS.some(s=>getDoc(s.id,'plan',b,x)||getDoc(s.id,'fact',b,x)))}
 
-function expMonths(B,y,ttl){const ws={};const ms=ymList(y);const ids=B.map(b=>b.id);const cs=(nf,bold,fill,it)=>({font:{name:'Calibri',sz:10,bold:!!bold,italic:!!it,color:{rgb:it?XC.muted:XC.ink}},border:XB,...(nf?{numFmt:nf}:{}),...(fill?{fill:{fgColor:{rgb:fill}}}:{})});
-  const N0='#,##0;[Red]-#,##0;"–"',PC='0.0%;[Red]-0.0%;""';
-  const hb=(b,m)=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m)||getDoc(s.id,'fact',b,m));const F=ms.map(m=>sumCalc(ids.filter(b=>hb(b,m)).map(b=>calc('ff',m,b)))),P=ms.map(m=>sumCalc(ids.filter(b=>hb(b,m)).map(b=>calc('plan',m,b))));
-  const hasF=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'fact',b,m)))),hasP=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m)))),hasA=ms.map((m,i)=>hasF[i]||hasP[i]);
-  const K=[['Продажі, грн з ПДВ',r=>r.sales,'b'],['Валова маржа',r=>r.margin],['Компенсації та інші доходи',r=>r.compAll],['= Валовий дохід',r=>r.margin+r.compAll,'b'],['Витрати ТК',r=>r.tk],['Маркетинг',r=>r.mk],['Логістика',r=>r.L],['Склад',r=>r.S],['Адмін філії',r=>r.A],['ПДВ',r=>r.vat],['= Операційні витрати',r=>r.opex,'b'],['= Чистий прибуток',r=>r.ebitda,'k'],['Витрати ЦО',r=>r.co],['= Прибуток після ЦО',r=>r.ebitda-r.co,'b'],['Рентабельність, %',null,'pct'],['Продажі, кг',r=>r.kg]];
-  // колонки: по місяцю — план і факт, якщо є обидва; інакше те, що є
-  const C=[];ms.forEach((m,i)=>{if(hasP[i]&&hasF[i]){C.push({i,k:'p',h:shortM(m)+' план'});C.push({i,k:'f',h:shortM(m)+' факт',main:1})}else if(hasF[i])C.push({i,k:'f',h:shortM(m)+' факт',main:1});else if(hasP[i])C.push({i,k:'p',h:shortM(m)+' план',main:1});else C.push({i,k:'',h:shortM(m),main:1})});
-  C.forEach((c,j)=>c.col=colL(j+1));const sumCol=colL(C.length+1),planCol=colL(C.length+2),devCol=colL(C.length+3);
-  const one=B.length===1;ws['A1']={t:'s',v:`${ttl||(one?B[0].name.toUpperCase():'МЕРЕЖА')} · ${y} рік по місяцях`,s:XS.title};
-  ws['A2']={t:'s',v:'По кожному місяцю — план і факт (якщо є обидва); де факту ще немає — план (сірим курсивом). «Разом» — факт, а де його немає — план. Справа — план року і відхилення.'+(!one&&ids.length<branches().length?' Філії: '+B.map(b=>b.name).join(', ')+'.':''),s:XS.sub};
-  const H=['Показник',...C.map(c=>c.h),'Разом '+y,'План '+y,'Відхилення'];H.forEach((h,j)=>ws[colL(j)+'4']={t:'s',v:h,s:j?XS.headN:XS.head});
-  let r=4;const rowOf={};
-  K.forEach(([n,fn,st])=>{const R1=r+1;rowOf[n]=R1;const fill=st==='k'?'FFF4D6':st==='b'?'EEF3F6':null;ws['A'+R1]={t:'s',v:n,s:cs(null,!!st,fill)};
-    if(st==='pct'){const a=rowOf['= Чистий прибуток'],sR=rowOf['Продажі, грн з ПДВ'];[...C.map(c=>c.col),sumCol,planCol].forEach(c=>{ws[c+R1]={t:'n',f:`IF(N(${c}${sR})=0,"",N(${c}${a})/N(${c}${sR}))`,s:cs(PC,1,fill)}});ws[devCol+R1]={t:'n',f:`IF(OR(${planCol}${R1}="",${sumCol}${R1}=""),"",${sumCol}${R1}-${planCol}${R1})`,s:cs(PC,1,fill)}}
-    else{C.forEach(c=>{const x=c.k==='f'?F[c.i]:c.k==='p'?P[c.i]:null;ws[c.col+R1]=x?{t:'n',v:Math.round(fn(x)),s:cs(N0,!!st,fill,c.k==='p')}:{t:'s',v:'',s:cs(null,!!st,fill)}});
-      const mainC=C.filter(c=>c.main&&c.k).map(c=>c.col+R1);ws[sumCol+R1]={t:'n',f:mainC.length?mainC.join('+'):'0',s:cs(N0,1,fill)};ws[planCol+R1]={t:'n',v:Math.round(P.reduce((a,x,i)=>a+(hasA[i]?fn(x):0),0)),s:cs(N0,!!st,fill)};ws[devCol+R1]={t:'n',f:`${sumCol}${R1}-${planCol}${R1}`,s:cs(N0,!!st,fill)}}
-    r++});
-  ws['!ref']=`A1:${devCol}${r}`;ws['!cols']=[{wch:30},...C.map(()=>({wch:12})),{wch:14},{wch:14},{wch:13}];ws['!rows']=[{hpt:22},{},{},{hpt:30}];ws['!freeze']={xSplit:1,ySplit:4};return ws}
+function expMonths(B,y,ttl,L){const ws={},rows=[];const ms=ymList(y);const ids=B.map(b=>b.id);const one=B.length===1;const A=(c,r)=>colL(c)+(r+1);const XBo=XB;
+  const st={t:XS.title,s:XS.sub,h:XS.head,hn:XS.headN,mh:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:XC.ink}},fill:{fgColor:{rgb:'FFF200'}},alignment:{horizontal:'center',vertical:'center'},border:XBo},
+    mt:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:XC.ink}},fill:{fgColor:{rgb:'FFF4D6'}},alignment:{horizontal:'center',vertical:'center'},border:XBo},
+    sec:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'3D7F99'}},border:XBo},
+    l:{font:{name:'Calibri',sz:10,color:{rgb:XC.ink}},border:XBo},lb:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:XC.ink}},fill:{fgColor:{rgb:XC.band}},border:XBo},
+    lk:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:XC.ink}},fill:{fgColor:{rgb:'FFF4D6'}},border:XBo},li:{font:{name:'Calibri',sz:10,italic:true,color:{rgb:XC.muted}},border:XBo},
+    lz:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:'0F5F7A'}},fill:{fgColor:{rgb:'E4F0F4'}},border:XBo}};
+  const hasF=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'fact',b,m)))),hasP=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m))));
+  const MI=ms.map((m,i)=>i).filter(i=>hasF[i]||hasP[i]);
+  // рядки бюджету по кожному місяцю
+  const sv=S.month;const DATA={};try{MI.forEach(i=>{S.month=ms[i];DATA[i]=one?expRows(false,ids[0],L):expRows(true,null,L,ids)})}finally{S.month=sv;CC={}}
+  // спільний перелік рядків (об'єднання по всіх місяцях)
+  const order=[],meta={},VAL={};
+  MI.forEach(i=>{let sec='',stack=[],prev=null;VAL[i]={};
+    DATA[i].R.forEach(x=>{let k;if(x.sec){sec=String(x.sec);stack=[];k='S:'+sec}else{const lv=x.lvl||1,nm=expTxt(x.n);stack=stack.slice(0,lv-1);stack[lv-1]=nm;k=sec+'|'+stack.join('>')}
+      if(!(k in meta)){meta[k]=x;const at=prev==null?-1:order.indexOf(prev);order.splice(at+1,0,k)}prev=k;if(!x.sec)VAL[i][k]={p:z(x.p),f:z(x.f)}})});
+  const title=(ttl||(one?B[0].name.toUpperCase():'МЕРЕЖА'))+' · '+y+' рік по місяцях';
+  ws['A1']={t:'s',v:title,s:st.t};ws['A2']={t:'s',v:'По кожному місяцю — план, факт, відхилення і виконання; де факту ще немає — у колонці «Факт» план. Справа — разом за рік.'+(!one&&ids.length<branches().length?' Філії: '+B.map(b=>b.name).join(', ')+'.':''),s:st.s};
+  const blocks=MI.map(i=>({i,h:monthName(ms[i],'nom').toLowerCase()+(hasF[i]?'':' · лише план')})).concat(MI.length?[{i:-1,h:'Разом '+y}]:[]);
+  const merges=[];ws[A(0,2)]={t:'s',v:'',s:st.l};ws[A(0,3)]={t:'s',v:'Стаття',s:st.h};rows[3]={hpt:30};
+  const HD=['План, грн','% продажів','Факт, грн','% продажів','Відхилення','Виконання'];
+  blocks.forEach((bk,n)=>{const c0=1+n*6;for(let j=0;j<6;j++){ws[A(c0+j,2)]={t:'s',v:j?'':bk.h,s:bk.i<0?st.mt:st.mh};ws[A(c0+j,3)]={t:'s',v:HD[j],s:st.hn}}merges.push({s:{r:2,c:c0},e:{r:2,c:c0+5}})});
+  let r=4;let sR=null;const pv=(a,b)=>b?a/b:'';
+  order.forEach(k=>{const x=meta[k];const R1=r+1;
+    if(x.sec){ws[A(0,r)]={t:'s',v:String(x.sec).toUpperCase(),s:st.sec};for(let j=1;j<=blocks.length*6;j++)ws[A(j,r)]={t:'s',v:'',s:st.sec};r++;return}
+    const info=x.kind==='info'||/info/.test(x.cls||''),key=/\bk\b/.test(x.cls||''),tot=/tsub|\bb\b/.test(x.cls||'');
+    const ls=x.zg?st.lz:key?st.lk:tot&&x.lvl===1?st.lb:info?st.li:st.l;const ind='    '.repeat(Math.max(0,(x.lvl||1)-1));
+    ws[A(0,r)]={t:'s',v:ind+expTxt(x.n),s:ls};const nf=x.d?'#,##0.00;[Red]-#,##0.00;"–"':'#,##0;[Red]-#,##0;"–"';const vs=Object.assign({},ls,{numFmt:nf,alignment:{horizontal:'right'}}),ps=Object.assign({},ls,{numFmt:'0.0%;[Red]-0.0%;""',alignment:{horizontal:'right'}});
+    if(x.id==='sales'&&x.lvl===1&&sR==null)sR=R1;
+    blocks.forEach((bk,n)=>{const c0=1+n*6,cP=colL(c0),cF=colL(c0+2);let p,f;
+      if(bk.i<0){p=MI.reduce((a,i)=>a+z((VAL[i][k]||{}).p),0);f=MI.reduce((a,i)=>a+z((VAL[i][k]||{}).f),0)}else{const v=VAL[bk.i][k]||{p:0,f:0};p=v.p;f=v.f}
+      if(x.d&&bk.i<0){ws[A(c0,r)]={t:'s',v:'',s:ls};ws[A(c0+2,r)]={t:'s',v:'',s:ls}}else{ws[A(c0,r)]={t:'n',v:Math.round(p*100)/100,s:vs};ws[A(c0+2,r)]={t:'n',v:Math.round(f*100)/100,s:vs}}
+      if(!x.nopct&&!info&&sR){ws[A(c0+1,r)]={t:'n',f:`IFERROR(${cP}${R1}/${cP}$${sR},"")`,s:ps};ws[A(c0+3,r)]={t:'n',f:`IFERROR(${cF}${R1}/${cF}$${sR},"")`,s:ps}}else{ws[A(c0+1,r)]={t:'s',v:'',s:ls};ws[A(c0+3,r)]={t:'s',v:'',s:ls}}
+      ws[A(c0+4,r)]=x.d&&bk.i<0?{t:'s',v:'',s:ls}:{t:'n',f:`N(${cF}${R1})-N(${cP}${R1})`,s:vs};ws[A(c0+5,r)]=info||(x.d&&bk.i<0)?{t:'s',v:'',s:ls}:{t:'n',f:`IF(N(${cP}${R1})=0,"",N(${cF}${R1})/N(${cP}${R1}))`,s:ps}});
+    if(x.lvl>1)rows[r]={level:x.lvl-1,hidden:false};r++});
+  if(!MI.length)ws[A(0,4)]={t:'s',v:'За цей рік ще немає даних.',s:st.s};
+  ws[A(0,r+1)]={t:'s',v:'Групування рядків: кнопки 1-2-3 ліворуч над номерами рядків — згорнути або розгорнути виробників, бренди і статті.',s:st.s};
+  ws['!ref']=`A1:${colL(Math.max(1,blocks.length*6))}${r+2}`;ws['!cols']=[{wch:46},...blocks.flatMap(()=>[{wch:13},{wch:8},{wch:13},{wch:8},{wch:12},{wch:9}])];ws['!rows']=rows;ws['!merges']=merges;ws['!freeze']={xSplit:1,ySplit:4};ws['!outline']={above:true};return ws}
 function expStaff(B,m){const ws={};const mm=isY(m)?(yOf(m)===curYM().slice(0,4)?curYM():yOf(m)+'-12'):m;const cs=(nf,bold,fill)=>({font:{name:'Calibri',sz:10,bold:!!bold,color:{rgb:XC.ink}},border:XB,...(nf?{numFmt:nf}:{}),...(fill?{fill:{fgColor:{rgb:fill}}}:{})});const N0='#,##0;[Red]-#,##0;"–"';
   const H=['Філія','Підрозділ','Посада','Стаття ЗП','Од.','Оплата','Ставка / оклад ПРЗО','Оклад ф1','Доплати','Фонд ЗП, грн/міс','Податки, грн/міс'];
   ws['A1']={t:'s',v:'Штатний розпис · '+(isY(m)?monthName(mm)+' '+mm.slice(0,4):monthName()),s:XS.title};ws['A2']={t:'s',v:'Без ПІБ. Фонд = ставка × робочі дні (за зміну) або оклад, + доплати, × одиниці; податки = оклад ф1 × 45% × одиниці.',s:XS.sub};
@@ -3876,8 +3896,8 @@ async function exportXlsx(O){O=O||{};if(!window.XLSX){toast('Бібліотек�
     const t=5+B.length;ws['A'+t]={t:'s',v:'Мережа',s:cs(0,null,1,'FFF4D6')};['B','C','E','G','I','J','K','M','N'].forEach(c=>ws[c+t]={t:'n',f:`SUM(${c}5:${c}${t-1})`,s:cs(0,N0,1,'FFF4D6')});
     ws['D'+t]={t:'n',f:`IF(B${t}=0,"",C${t}/B${t})`,s:cs(0,PC,1,'FFF4D6')};ws['F'+t]={t:'n',f:`IF(C${t}=0,"",E${t}/C${t})`,s:cs(0,PC,1,'FFF4D6')};ws['H'+t]={t:'n',f:`IF(C${t}=0,"",G${t}/C${t})`,s:cs(0,PC,1,'FFF4D6')};ws['L'+t]={t:'n',f:`IF(C${t}=0,"",J${t}/C${t})`,s:cs(0,PC,1,'FFF4D6')};ws['O'+t]={t:'s',v:'',s:cs(0,null,1,'FFF4D6')};
     ws['!ref']=`A1:O${t}`;ws['!cols']=[{wch:16},...H.slice(1).map((h,j)=>({wch:j===13?16:14}))];ws['!rows']=[{hpt:22},{},{},{hpt:34}];ws['!freeze']={xSplit:1,ySplit:4};XLSX.utils.book_append_sheet(wb,ws,'Зведення');
-    if(B.length>1)XLSX.utils.book_append_sheet(wb,expSheet(netT,sub,NET),'Мережа');if(SH.months&&B.length>1)XLSX.utils.book_append_sheet(wb,expMonths(B,yOf(m),'МЕРЕЖА'),'Мережа по місяцях');
-    B.forEach(b=>{XLSX.utils.book_append_sheet(wb,expSheet(b.name.toUpperCase()+' · бюджет філії',sub,RB[b.id]),b.name.slice(0,31));if(SH.months)XLSX.utils.book_append_sheet(wb,expMonths([b],yOf(m)),(b.name+' по місяцях').slice(0,31))});
+    if(B.length>1)XLSX.utils.book_append_sheet(wb,expSheet(netT,sub,NET),'Мережа');if(SH.months&&B.length>1)XLSX.utils.book_append_sheet(wb,expMonths(B,yOf(m),'МЕРЕЖА',L),'Мережа по місяцях');
+    B.forEach(b=>{XLSX.utils.book_append_sheet(wb,expSheet(b.name.toUpperCase()+' · бюджет філії',sub,RB[b.id]),b.name.slice(0,31));if(SH.months)XLSX.utils.book_append_sheet(wb,expMonths([b],yOf(m),null,L),(b.name+' по місяцях').slice(0,31))});
     // Статус збору
     if(!isY(m)&&SH.status){const w={};w['A1']={t:'s',v:'Статус збору · '+per,s:XS.title};w['A2']={t:'s',v:'План — статус розділів плану; Залишки і Дебіторка — факт місяця.',s:XS.sub};const SC={approved:'E2F4EA',submitted:'E7F0FB',draft:'F2F4F7',returned:'FBE6E3'};
       const hh=['Філія',...secs.map(s=>s.name),'Дебіторка, грн'];hh.forEach((h,j)=>w[colL(j)+'4']={t:'s',v:h,s:j?XS.headN:XS.head});const BA=branches().filter(b=>!O.br||O.br.includes(b.id));
