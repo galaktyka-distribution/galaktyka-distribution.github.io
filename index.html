@@ -3805,18 +3805,24 @@ function expSheet(title,sub,X){const ws={},rows=[];const A=(c,r)=>colL(c)+(r+1);
   ws['!ref']=`A1:G${r+2}`;ws['!cols']=[{wch:54},{wch:15},{wch:9},{wch:15},{wch:9},{wch:14},{wch:10}];ws['!rows']=rows;ws['!freeze']={xSplit:1,ySplit:4};ws['!outline']={above:true};return ws}
 function expHas(b,m){const ms=isY(m)?ymList(yOf(m)):[m];return ms.some(x=>SECTIONS.some(s=>getDoc(s.id,'plan',b,x)||getDoc(s.id,'fact',b,x)))}
 
-function expMonths(B,y){const ws={};const ms=ymList(y);const ids=B.map(b=>b.id);const cs=(nf,bold,fill,it)=>({font:{name:'Calibri',sz:10,bold:!!bold,italic:!!it,color:{rgb:it?XC.muted:XC.ink}},border:XB,...(nf?{numFmt:nf}:{}),...(fill?{fill:{fgColor:{rgb:fill}}}:{})});
+function expMonths(B,y,ttl){const ws={};const ms=ymList(y);const ids=B.map(b=>b.id);const cs=(nf,bold,fill,it)=>({font:{name:'Calibri',sz:10,bold:!!bold,italic:!!it,color:{rgb:it?XC.muted:XC.ink}},border:XB,...(nf?{numFmt:nf}:{}),...(fill?{fill:{fgColor:{rgb:fill}}}:{})});
   const N0='#,##0;[Red]-#,##0;"–"',PC='0.0%;[Red]-0.0%;""';
-  const hb=(b,m)=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m)||getDoc(s.id,'fact',b,m));const F=ms.map(m=>sumCalc(ids.filter(b=>hb(b,m)).map(b=>calc('ff',m,b)))),P=ms.map(m=>sumCalc(ids.filter(b=>hb(b,m)).map(b=>calc('plan',m,b))));const hasF=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'fact',b,m)))),hasA=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m)||getDoc(s.id,'fact',b,m))));
+  const hb=(b,m)=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m)||getDoc(s.id,'fact',b,m));const F=ms.map(m=>sumCalc(ids.filter(b=>hb(b,m)).map(b=>calc('ff',m,b)))),P=ms.map(m=>sumCalc(ids.filter(b=>hb(b,m)).map(b=>calc('plan',m,b))));
+  const hasF=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'fact',b,m)))),hasP=ms.map(m=>ids.some(b=>SECTIONS.some(s=>getDoc(s.id,'plan',b,m)))),hasA=ms.map((m,i)=>hasF[i]||hasP[i]);
   const K=[['Продажі, грн з ПДВ',r=>r.sales,'b'],['Валова маржа',r=>r.margin],['Компенсації та інші доходи',r=>r.compAll],['= Валовий дохід',r=>r.margin+r.compAll,'b'],['Витрати ТК',r=>r.tk],['Маркетинг',r=>r.mk],['Логістика',r=>r.L],['Склад',r=>r.S],['Адмін філії',r=>r.A],['ПДВ',r=>r.vat],['= Операційні витрати',r=>r.opex,'b'],['= Чистий прибуток',r=>r.ebitda,'k'],['Витрати ЦО',r=>r.co],['= Прибуток після ЦО',r=>r.ebitda-r.co,'b'],['Рентабельність, %',null,'pct'],['Продажі, кг',r=>r.kg]];
-  ws['A1']={t:'s',v:`МЕРЕЖА · ${y} рік по місяцях`,s:XS.title};ws['A2']={t:'s',v:'У кожному місяці — факт, якщо він є, інакше план (сірим курсивом). Справа — разом за рік, план року і відхилення.'+(ids.length<branches().length?' Філії: '+B.map(b=>b.name).join(', ')+'.':''),s:XS.sub};
-  const H=['Показник',...ms.map((m,i)=>shortM(m)+(hasF[i]?' факт':hasA[i]?' план':'')),'Разом '+y,'План '+y,'Відхилення'];H.forEach((h,j)=>ws[colL(j)+'4']={t:'s',v:h,s:j?XS.headN:XS.head});
-  const sumCol=colL(13),planCol=colL(14);let r=4;const rowOf={};
+  // колонки: по місяцю — план і факт, якщо є обидва; інакше те, що є
+  const C=[];ms.forEach((m,i)=>{if(hasP[i]&&hasF[i]){C.push({i,k:'p',h:shortM(m)+' план'});C.push({i,k:'f',h:shortM(m)+' факт',main:1})}else if(hasF[i])C.push({i,k:'f',h:shortM(m)+' факт',main:1});else if(hasP[i])C.push({i,k:'p',h:shortM(m)+' план',main:1});else C.push({i,k:'',h:shortM(m),main:1})});
+  C.forEach((c,j)=>c.col=colL(j+1));const sumCol=colL(C.length+1),planCol=colL(C.length+2),devCol=colL(C.length+3);
+  const one=B.length===1;ws['A1']={t:'s',v:`${ttl||(one?B[0].name.toUpperCase():'МЕРЕЖА')} · ${y} рік по місяцях`,s:XS.title};
+  ws['A2']={t:'s',v:'По кожному місяцю — план і факт (якщо є обидва); де факту ще немає — план (сірим курсивом). «Разом» — факт, а де його немає — план. Справа — план року і відхилення.'+(!one&&ids.length<branches().length?' Філії: '+B.map(b=>b.name).join(', ')+'.':''),s:XS.sub};
+  const H=['Показник',...C.map(c=>c.h),'Разом '+y,'План '+y,'Відхилення'];H.forEach((h,j)=>ws[colL(j)+'4']={t:'s',v:h,s:j?XS.headN:XS.head});
+  let r=4;const rowOf={};
   K.forEach(([n,fn,st])=>{const R1=r+1;rowOf[n]=R1;const fill=st==='k'?'FFF4D6':st==='b'?'EEF3F6':null;ws['A'+R1]={t:'s',v:n,s:cs(null,!!st,fill)};
-    if(st==='pct'){const a=rowOf['= Чистий прибуток'],sR=rowOf['Продажі, грн з ПДВ'];for(let j=1;j<=14;j++){const c=colL(j);ws[c+R1]={t:'n',f:`IF(${c}${sR}=0,"",${c}${a}/${c}${sR})`,s:cs(PC,1,fill)}}ws[colL(15)+R1]={t:'n',f:`IF(${planCol}${R1}="","",${sumCol}${R1}-${planCol}${R1})`,s:cs(PC,1,fill)}}
-    else{ms.forEach((m,i)=>{ws[colL(i+1)+R1]=hasA[i]?{t:'n',v:Math.round(fn(F[i])),s:cs(N0,!!st,fill,!hasF[i])}:{t:'s',v:'',s:cs(null,!!st,fill)}});ws[sumCol+R1]={t:'n',f:`SUM(B${R1}:M${R1})`,s:cs(N0,1,fill)};ws[planCol+R1]={t:'n',v:Math.round(P.reduce((a,x,i)=>a+(hasA[i]?fn(x):0),0)),s:cs(N0,!!st,fill)};ws[colL(15)+R1]={t:'n',f:`${sumCol}${R1}-${planCol}${R1}`,s:cs(N0,!!st,fill)}}
+    if(st==='pct'){const a=rowOf['= Чистий прибуток'],sR=rowOf['Продажі, грн з ПДВ'];[...C.map(c=>c.col),sumCol,planCol].forEach(c=>{ws[c+R1]={t:'n',f:`IF(N(${c}${sR})=0,"",N(${c}${a})/N(${c}${sR}))`,s:cs(PC,1,fill)}});ws[devCol+R1]={t:'n',f:`IF(OR(${planCol}${R1}="",${sumCol}${R1}=""),"",${sumCol}${R1}-${planCol}${R1})`,s:cs(PC,1,fill)}}
+    else{C.forEach(c=>{const x=c.k==='f'?F[c.i]:c.k==='p'?P[c.i]:null;ws[c.col+R1]=x?{t:'n',v:Math.round(fn(x)),s:cs(N0,!!st,fill,c.k==='p')}:{t:'s',v:'',s:cs(null,!!st,fill)}});
+      const mainC=C.filter(c=>c.main&&c.k).map(c=>c.col+R1);ws[sumCol+R1]={t:'n',f:mainC.length?mainC.join('+'):'0',s:cs(N0,1,fill)};ws[planCol+R1]={t:'n',v:Math.round(P.reduce((a,x,i)=>a+(hasA[i]?fn(x):0),0)),s:cs(N0,!!st,fill)};ws[devCol+R1]={t:'n',f:`${sumCol}${R1}-${planCol}${R1}`,s:cs(N0,!!st,fill)}}
     r++});
-  ws['!ref']=`A1:P${r}`;ws['!cols']=[{wch:30},...ms.map(()=>({wch:12})),{wch:14},{wch:14},{wch:13}];ws['!rows']=[{hpt:22},{},{},{hpt:30}];return ws}
+  ws['!ref']=`A1:${devCol}${r}`;ws['!cols']=[{wch:30},...C.map(()=>({wch:12})),{wch:14},{wch:14},{wch:13}];ws['!rows']=[{hpt:22},{},{},{hpt:30}];ws['!freeze']={xSplit:1,ySplit:4};return ws}
 function expStaff(B,m){const ws={};const mm=isY(m)?(yOf(m)===curYM().slice(0,4)?curYM():yOf(m)+'-12'):m;const cs=(nf,bold,fill)=>({font:{name:'Calibri',sz:10,bold:!!bold,color:{rgb:XC.ink}},border:XB,...(nf?{numFmt:nf}:{}),...(fill?{fill:{fgColor:{rgb:fill}}}:{})});const N0='#,##0;[Red]-#,##0;"–"';
   const H=['Філія','Підрозділ','Посада','Стаття ЗП','Од.','Оплата','Ставка / оклад ПРЗО','Оклад ф1','Доплати','Фонд ЗП, грн/міс','Податки, грн/міс'];
   ws['A1']={t:'s',v:'Штатний розпис · '+(isY(m)?monthName(mm)+' '+mm.slice(0,4):monthName()),s:XS.title};ws['A2']={t:'s',v:'Без ПІБ. Фонд = ставка × робочі дні (за зміну) або оклад, + доплати, × одиниці; податки = оклад ф1 × 45% × одиниці.',s:XS.sub};
@@ -3870,8 +3876,8 @@ async function exportXlsx(O){O=O||{};if(!window.XLSX){toast('Бібліотек�
     const t=5+B.length;ws['A'+t]={t:'s',v:'Мережа',s:cs(0,null,1,'FFF4D6')};['B','C','E','G','I','J','K','M','N'].forEach(c=>ws[c+t]={t:'n',f:`SUM(${c}5:${c}${t-1})`,s:cs(0,N0,1,'FFF4D6')});
     ws['D'+t]={t:'n',f:`IF(B${t}=0,"",C${t}/B${t})`,s:cs(0,PC,1,'FFF4D6')};ws['F'+t]={t:'n',f:`IF(C${t}=0,"",E${t}/C${t})`,s:cs(0,PC,1,'FFF4D6')};ws['H'+t]={t:'n',f:`IF(C${t}=0,"",G${t}/C${t})`,s:cs(0,PC,1,'FFF4D6')};ws['L'+t]={t:'n',f:`IF(C${t}=0,"",J${t}/C${t})`,s:cs(0,PC,1,'FFF4D6')};ws['O'+t]={t:'s',v:'',s:cs(0,null,1,'FFF4D6')};
     ws['!ref']=`A1:O${t}`;ws['!cols']=[{wch:16},...H.slice(1).map((h,j)=>({wch:j===13?16:14}))];ws['!rows']=[{hpt:22},{},{},{hpt:34}];ws['!freeze']={xSplit:1,ySplit:4};XLSX.utils.book_append_sheet(wb,ws,'Зведення');
-    XLSX.utils.book_append_sheet(wb,expSheet(netT,sub,NET),'Мережа');if(SH.months)XLSX.utils.book_append_sheet(wb,expMonths(B,yOf(m)),'Мережа по місяцях');
-    B.forEach(b=>XLSX.utils.book_append_sheet(wb,expSheet(b.name.toUpperCase()+' · бюджет філії',sub,RB[b.id]),b.name.slice(0,31)));
+    if(B.length>1)XLSX.utils.book_append_sheet(wb,expSheet(netT,sub,NET),'Мережа');if(SH.months&&B.length>1)XLSX.utils.book_append_sheet(wb,expMonths(B,yOf(m),'МЕРЕЖА'),'Мережа по місяцях');
+    B.forEach(b=>{XLSX.utils.book_append_sheet(wb,expSheet(b.name.toUpperCase()+' · бюджет філії',sub,RB[b.id]),b.name.slice(0,31));if(SH.months)XLSX.utils.book_append_sheet(wb,expMonths([b],yOf(m)),(b.name+' по місяцях').slice(0,31))});
     // Статус збору
     if(!isY(m)&&SH.status){const w={};w['A1']={t:'s',v:'Статус збору · '+per,s:XS.title};w['A2']={t:'s',v:'План — статус розділів плану; Залишки і Дебіторка — факт місяця.',s:XS.sub};const SC={approved:'E2F4EA',submitted:'E7F0FB',draft:'F2F4F7',returned:'FBE6E3'};
       const hh=['Філія',...secs.map(s=>s.name),'Дебіторка, грн'];hh.forEach((h,j)=>w[colL(j)+'4']={t:'s',v:h,s:j?XS.headN:XS.head});const BA=branches().filter(b=>!O.br||O.br.includes(b.id));
