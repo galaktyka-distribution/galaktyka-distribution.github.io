@@ -1787,7 +1787,7 @@ function applySkin(k){const H=document.documentElement;if(k==='novad')k='nova';i
 const TK_CODES=new Set();const TK_LINES=[['zp_przo','ЗП ПРЗО'],['zp_f1','ЗП ф1'],['tax','Податки'],['fuel','Пальне'],['amort','Амортизація'],['hired','Найманий транспорт'],['mobile',"Мобільний зв'язок ТК"],['office','Витрати на офіс'],['rent','Оренда'],['util','Комунальні витрати'],['equip','Оргтехніка, КПК, меблі'],['inet','Інтернет'],['gps','GPS-навігація авто ТК'],['travel','Проїзд'],['other','Інші витрати ТК'],['excise','Акциз']];TK_LINES.forEach(([k])=>TK_CODES.add(k));
 const SECTIONS=[
  {id:'sales',name:'Продажі і маржа',pp:true,hint:'План продажу вноситься лише тут. Під кожною клітинкою — факт базового місяця і відхилення плану від нього. Порожні клітинки можна заповнити з факту з потрібним % зміни. Excel: наведіть на іконку файлу — скачати шаблон або внести дані з файлу. Маржа — у % або сумою (сума важливіша). Можна вставити діапазон з Excel (Ctrl+V).',
-  lines:[['s_uah','Продажі, грн','грн з ПДВ'],['s_kg','Продажі, кг','кг брутто'],['m_pct','Маржа, %','%'],['m_uah','Маржа, грн (сумою)','грн'],['comp','Компенсації виробника','грн'],['stock','Запаси на кінець місяця','грн']]},
+  lines:[['s_uah','Продажі, грн','грн з ПДВ'],['s_kg','Продажі, кг','кг брутто'],['m_pct','Маржа, %','%'],['m_uah','Маржа, грн (сумою)','грн'],['comp','Компенсації виробника','грн'],['lk','Компенсація логістичних контрактів','грн з ПДВ'],['stock','Запаси на кінець місяця','грн']]},
  {id:'tk',name:'Витрати ТК',pp:true,hint:'Витрати торгових команд по брендах, грн. У бюджеті підсумовуються по виробнику.',lines:TK_LINES.map(([k,n])=>[k,n,'грн'])},
  {id:'mk',name:'Маркетинг',pp:true,hint:'Маркетинг за рахунок виробника зазвичай повертається через компенсації (розділ «Продажі і маржа»).',lines:[['mk_v','За рахунок виробника','грн'],['mk_g','За рахунок Галактики','грн']]},
  {id:'sklad',name:'Склад',hint:'План рахується від ваги плану продажів: вантажники — за нормою кг/день по брендах (Вт–Сб), оренда — площа × ціна, пальне навантажувачів — з реєстру. Інше вноситься вручну.',
@@ -1856,12 +1856,12 @@ const z=v=>v==null?0:v;let MEMO={};
 function calc(sc,m=S.month,b=S.branch){const mk='c|'+sc+'|'+m+'|'+b;return MEMO[mk]||(MEMO[mk]=calc0(sc,m,b))}
 function calc0(sc,m,b){if(isY(m))return calcY(sc,m,b);
   const P=producers(),r={};const pr={};
-  let sales=0,kg=0,margin=0,comp=0,stock=0,tk=0,mkv=0,mkg=0;const TV=tkValues(sc,m,b);
+  let sales=0,kg=0,margin=0,comp=0,lk=0,stock=0,tk=0,mkv=0,mkg=0;const TV=tkValues(sc,m,b);
   P.forEach(p=>{const s=z(val('sales','s_uah:'+p.id,sc,m,b)),k=z(val('sales','s_kg:'+p.id,sc,m,b));
     const mu=val('sales','m_uah:'+p.id,sc,m,b),mp=val('sales','m_pct:'+p.id,sc,m,b);
     const mg=mu!=null?mu:s*z(mp)/100;const t=TK_LINES.reduce((a,[l])=>a+z(TV[l+':'+p.id]),0);
-    pr[p.id]={sales:s,kg:k,margin:mg,cost:s-mg,comp:(x=>x!=null?x:z(val('sales','comp:'+p.id,sc,m,b)))(sc==='plan'?null:val('fin','comp:'+p.id,'fact',m,b)),stock:z(val('sales','stock:'+p.id,sc,m,b)),tk:t,mkv:z(val('mk','mk_v:'+p.id,sc,m,b)),mkg:z(val('mk','mk_g:'+p.id,sc,m,b))};
-    const q=pr[p.id];sales+=q.sales;kg+=q.kg;margin+=q.margin;comp+=q.comp;stock+=q.stock;tk+=q.tk;mkv+=q.mkv;mkg+=q.mkg});
+    pr[p.id]={sales:s,kg:k,margin:mg,cost:s-mg,comp:(x=>x!=null?x:z(val('sales','comp:'+p.id,sc,m,b)))(sc==='plan'?null:val('fin','comp:'+p.id,'fact',m,b)),lk:z(val('sales','lk:'+p.id,sc,m,b)),stock:z(val('sales','stock:'+p.id,sc,m,b)),tk:t,mkv:z(val('mk','mk_v:'+p.id,sc,m,b)),mkg:z(val('mk','mk_g:'+p.id,sc,m,b))};
+    const q=pr[p.id];sales+=q.sales;kg+=q.kg;margin+=q.margin;comp+=q.comp;lk+=q.lk;stock+=q.stock;tk+=q.tk;mkv+=q.mkv;mkg+=q.mkg});
   const lines=sec=>{const o={};SEC[sec].lines.filter(l=>!l[3]).forEach(([k])=>o[k]=z(val(sec,k,sc,m,b)));return o};
   const sk=lines('sklad');if(val('sklad','rent',sc,m,b)==null&&val('sklad','area',sc,m,b)!=null&&val('sklad','price',sc,m,b)!=null)sk.rent=val('sklad','area',sc,m,b)*val('sklad','price',sc,m,b);
   if(val('sklad','breakage',sc,m,b)==null&&(sc==='plan'||(sc==='ff'&&!getDoc('sklad','fact',b,m))))sk.breakage=sales*0.0001;
@@ -1872,12 +1872,12 @@ function calc0(sc,m,b){if(isY(m))return calcY(sc,m,b);
   if(val('admin','office_rent',sc,m,b)==null){const PB=((LGm(m).branches||{})[b])||{};const refOk=sc==='plan'||(sc==='ff'&&!getDoc('admin','fact',b,m));const oa=val('admin','area',sc,m,b)??(refOk?PB.office_area:null),op=val('admin','price',sc,m,b)??(refOk?PB.office_price:null);if(oa!=null&&op!=null)ad.office_rent=Math.round(oa*op*100)/100}
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   const S_=sum(sk),L_=sum(lg),A_=sum(ad);const otherInc=z(val('fin','other_inc',sc,m,b)),vat=z(val('fin','vat',sc,m,b));
-  const compAll=comp+otherInc,mk=mkv+mkg,opex=S_+L_+A_+vat+tk+mk,ebitda=margin-opex+compAll;
+  const compAll=comp+lk+otherInc,mk=mkv+mkg,opex=S_+L_+A_+vat+tk+mk,ebitda=margin-opex+compAll;
   const coP=(sc==='plan'||(sc==='ff'&&!getDoc('fin','fact',b,m)))?coPct(b,m):null;const co=coP!=null?Math.round((sc==='plan'?sales:calc('plan',m,b).sales)*coP)/100:z(val('fin','co_cost',sc,m,b)),at=z(val('fin','amort_trucks',sc,m,b)),ac=z(val('fin','amort_cars',sc,m,b)),ebit=ebitda-co-at-ac;
   const pt=z(val('fin','profit_tax',sc,m,b)),bank=z(val('fin','bank',sc,m,b)),net=ebit-pt-bank;
   const [yy,mo]=m.split('-').map(Number);const dim=new Date(yy,mo,0).getDate();
   const dzA=dzAmt(sc,b,m);const dz=dzA!=null?dzA:sales/dim*z(val('fin','dz_days',sc,m,b));const wd=val('fin','workdays',sc,m,b)||21;
-  return {pr,sales,kg,margin,cost:sales-margin,comp,otherInc,compAll,tk,mkv,mkg,mk,sk,lg,ad,S:S_,L:L_,A:A_,vat,opex,ebitda,co,ebitdaCO:ebitda-co,at,ac,ebit,pt,bank,net,dz,stock:zst(),wc:dz+zst()+opex,stockDays:sales-margin>0&&zst()?zst()/((sales-margin)/zapWD('fact',b,m)):0,dzDays:sales>0&&dz?dz/(sales/dim):0};
+  return {pr,sales,kg,margin,cost:sales-margin,comp,lk,otherInc,compAll,tk,mkv,mkg,mk,sk,lg,ad,S:S_,L:L_,A:A_,vat,opex,ebitda,co,ebitdaCO:ebitda-co,at,ac,ebit,pt,bank,net,dz,stock:zst(),wc:dz+zst()+opex,stockDays:sales-margin>0&&zst()?zst()/((sales-margin)/zapWD('fact',b,m)):0,dzDays:sales>0&&dz?dz/(sales/dim):0};
   function zst(){if(zst.v!=null)return zst.v;let t=null;try{let mm=m;for(let i=0;i<3&&t==null;i++){t=zapCalc('fact',b,mm).tot;if(sc!=='plan')break;mm=prevMonth(mm)}}catch(e){}return zst.v=t!=null?t:stock}
 }
 
@@ -2347,7 +2347,7 @@ function renderSection(v,sec){v.innerHTML='';const p=document.createElement('div
         S.tColl=S.tColl||{};const col=!!S.tColl[pr.id];const g=document.createElement('tr');g.className='pband'+(col?' coll':'');g.title=col?'Розгорнути бренди':'Згорнути бренди';g.onclick=()=>{S.tColl[pr.id]=!S.tColl[pr.id];render()};g.innerHTML=`<td class="lbl"><span class="car2">${col?'▸':'▾'}</span>${esc(pr.name)}${col?` <span style="text-transform:none;letter-spacing:0;font-weight:400">· ${bs.length} бр.</span>`:''}</td>`+L.map(([k])=>`<td class="n" data-gs="${pr.id}|${k}"></td>`).join('')+(sec.id==='sales'?`<td class="n" data-gp="${pr.id}"></td>`:'');tb.append(g);
         bs.forEach(b=>{const r0=selBrands.indexOf(b);const tr=document.createElement('tr');tr.className='brow';tr.hidden=col;
           const td0=document.createElement('td');td0.className='lbl';td0.innerHTML=`<div class="bn">${tag(b)}<span>${esc(b.name)}</span></div>`;tr.append(td0);
-          L.forEach(([k],ci)=>{const td=document.createElement('td');const i=cellInput(sec.id,k+':'+b.id,ro,planPh(sec.id,k+':'+b.id));i.addEventListener('paste',e=>pasteGrid3(e,sec,r0,ci,selBrands));td.append(i);if(SB)td.insertAdjacentHTML('beforeend',`<div class="ref" data-ref="${k}|${b.id}"></div>`);tr.append(td)});
+          L.forEach(([k],ci)=>{const td=document.createElement('td');const i=cellInput(sec.id,k+':'+b.id,ro,planPh(sec.id,k+':'+b.id));i.addEventListener('paste',e=>pasteGrid3(e,sec,r0,ci,selBrands,L));td.append(i);if(SB)td.insertAdjacentHTML('beforeend',`<div class="ref" data-ref="${k}|${b.id}"></div>`);tr.append(td)});
           if(sec.id==='sales')tr.insertAdjacentHTML('beforeend',`<td class="n" data-pb="${b.id}"></td>`);tb.append(tr)})});
       const tt=document.createElement('tr');tt.className='tot';tt.innerHTML='<td class="lbl">Разом по філії</td>'+L.map(([k])=>`<td class="n" data-tot="${k}"></td>`).join('')+(sec.id==='sales'?'<td class="n" data-pb="_"></td>':'');tb.append(tt);t.append(tb);
       updateTotals=()=>{const r=calc(S.scen);L.forEach(([k,,u])=>{let s=0,c=0;B.forEach(b=>{const x=val(sec.id,k+':'+b.id,S.scen);if(x!=null){s+=x;c++}});const el=t.querySelector(`[data-tot="${k}"]`);if(el)el.textContent=u==='%'?(c?fmt(s/c,1):''):fmt(s);
@@ -2786,7 +2786,7 @@ function axRawRows(sh){const bs=sh.branches==='all'?null:new Set(sh.branches),ms
   const ord=Object.fromEntries(branches().map((b,i)=>[b.name,i]));rows.sort((a,b)=>(ord[a['Філія']]??99)-(ord[b['Філія']]??99)||a['Місяць'].localeCompare(b['Місяць'])||a['План/факт'].localeCompare(b['План/факт'])||a['Розділ'].localeCompare(b['Розділ']));return rows}
 
 function axMetrics(){const M=[];const T=(id,n,u)=>M.push({id,n,u:u||'грн',lvl:'total',get:(r)=>z(r[id])});const B=(id,n,u,fn)=>M.push({id,n,u:u||'грн',lvl:'brand',get:(r,br)=>br?br.reduce((a,x)=>a+z(fn((r.pr||{})[x]||{})),0):z(fn(r))});
-  B('sales','Продажі, грн з ПДВ','грн',q=>q.sales);B('kg','Продажі, кг','кг',q=>q.kg);B('margin','Валова маржа','грн',q=>q.margin);B('cost','Собівартість','грн',q=>q.cost!=null?q.cost:(q.sales||0)-(q.margin||0));B('comp','Компенсації виробників','грн',q=>q.comp);
+  B('sales','Продажі, грн з ПДВ','грн',q=>q.sales);B('kg','Продажі, кг','кг',q=>q.kg);B('margin','Валова маржа','грн',q=>q.margin);B('cost','Собівартість','грн',q=>q.cost!=null?q.cost:(q.sales||0)-(q.margin||0));B('comp','Компенсації виробників','грн',q=>q.comp);B('lk','Компенсація логістичних контрактів','грн',q=>q.lk);
   B('tk','Витрати ТК','грн',q=>q.tk);B('mkv','Маркетинг за рахунок виробника','грн',q=>q.mkv);B('mkg','Маркетинг за рахунок Галактики','грн',q=>q.mkg);B('mk','Маркетинг разом','грн',q=>z(q.mkv)+z(q.mkg));
   [['otherInc','Інші доходи'],['L','Логістика разом'],['S','Склад разом'],['A','Адмін філії разом'],['vat','ПДВ'],['opex','Операційні витрати'],['ebitda','Чистий прибуток (валовий дохід − операційні витрати)'],['co','Витрати ЦО'],['ebitdaCO','Прибуток після витрат ЦО'],['at','Амортизація вантажних авто'],['ac','Амортизація легкових авто'],['ebit','Після амортизації'],['pt','Податок на прибуток'],['bank','Відсотки банку'],['net','Після амортизації, податку і % банку'],['dz','Дебіторка'],['stock','Залишки (запаси)'],['wc','Робочий капітал']].forEach(([id,n])=>T(id,n));
   [['heads','Штатних одиниць (працівників) разом','осіб','units'],['headsSklad','Штатних одиниць: склад','осіб','sklad'],['headsLog','Штатних одиниць: логістика','осіб','log'],['headsAdmin','Штатних одиниць: адміністрація','осіб','admin'],['staffFund','Фонд ЗП за штатним розписом, грн/міс','грн','fund'],['staffTax','Податки ЗП за штатним розписом, грн/міс','грн','tax']].forEach(([id,n,u,k])=>M.push({id,n,u,lvl:'total',staff:1,get:(r,br,c)=>c?axStaff(c.b,c.m)[k]||0:0}));
@@ -3550,9 +3550,9 @@ function colPicker(sec,CL,ro){const dd=document.createElement('details');dd.clas
   if(rest.length){box.insertAdjacentHTML('beforeend','<div class="ddh">Інші статті</div>');rest.forEach(add)}
   dd.addEventListener('toggle',()=>{if(dd.open)S.ddOpen='cols';else{if(S.ddOpen==='cols')S.ddOpen=false;if(S.pendingRender){S.pendingRender=false;setTimeout(render,0)}}});
   box.onscroll=()=>{S.ddScroll=box.scrollTop};if(S.ddOpen==='cols')S.postRender=()=>{box.scrollTop=S.ddScroll||0};return dd}
-function pasteGrid3(e,sec,r0,c0,sel){const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
+function pasteGrid3(e,sec,r0,c0,sel,CLs){const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
   const rows=txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(l=>l.split('\t'));let n=0;
-  rows.forEach((row,i)=>row.forEach((cell,j)=>{const b=sel[r0+i],Ln=sec.lines[c0+j];if(!Ln||!b)return;const q=parse(cell);if(Number.isNaN(q))return;setVal(sec.id,Ln[0]+':'+b.id,q);n++}));render();toast('Вставлено значень: '+n)}
+  rows.forEach((row,i)=>row.forEach((cell,j)=>{const b=sel[r0+i],Ln=(CLs||sec.lines)[c0+j];if(!Ln||!b)return;const q=parse(cell);if(Number.isNaN(q))return;setVal(sec.id,Ln[0]+':'+b.id,q);n++}));render();toast('Вставлено значень: '+n)}
 function pasteGrid2(e,sec,r0,c0,sel){const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
   const rows=txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(l=>l.split('\t'));let n=0;
   rows.forEach((row,i)=>row.forEach((cell,j)=>{const Ln=sec.lines[r0+i],b=sel[c0+j];if(!Ln||!b)return;const q=parse(cell);if(Number.isNaN(q))return;setVal(sec.id,Ln[0]+':'+b.id,q);n++}));render();toast('Вставлено значень: '+n)}
@@ -3565,7 +3565,7 @@ function fmtShort(v){if(v==null||isNaN(v))return '—';const a=Math.abs(v);const
 
 
 // --- Бюджет
-function sumCalc(arr){const o={pr:{},sk:{},lg:{},ad:{}};const num=['sales','kg','margin','cost','comp','otherInc','compAll','tk','mkv','mkg','mk','S','L','A','vat','opex','ebitda','co','ebitdaCO','at','ac','ebit','pt','bank','net','dz','stock','wc'];
+function sumCalc(arr){const o={pr:{},sk:{},lg:{},ad:{}};const num=['sales','kg','margin','cost','comp','lk','otherInc','compAll','tk','mkv','mkg','mk','S','L','A','vat','opex','ebitda','co','ebitdaCO','at','ac','ebit','pt','bank','net','dz','stock','wc'];
   num.forEach(k=>o[k]=arr.reduce((a,r)=>a+(r[k]||0),0));
   arr.forEach(r=>{Object.entries(r.pr).forEach(([id,q])=>{const t=o.pr[id]||(o.pr[id]={});Object.entries(q).forEach(([k,v])=>t[k]=(t[k]||0)+v)});['sk','lg','ad'].forEach(g=>Object.entries(r[g]).forEach(([k,v])=>o[g][k]=(o[g][k]||0)+v))});
   const daily=(v,d)=>arr.reduce((a,r)=>a+(r[v]&&r[d]?r[v]/r[d]:0),0);const dd=daily('dz','dzDays'),sd=daily('stock','stockDays');o.dzDays=dd?o.dz/dd:0;o.stockDays=sd?o.stock/sd:0;return o}
@@ -3673,6 +3673,7 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   add({id:'cost',src:['sales'],n:op('−','Собівартість'),f0:r=>r.cost,kind:'exp',kids:pk(q=>q.cost),neg:1});
   add({id:'margin',src:['sales'],n:op('=','Валова маржа'),f0:r=>r.margin,kind:'inc',kids:pk(q=>q.margin),cls:'tsub',keep:1});
   add({id:'comp',src:['sales'],n:op('+','Компенсації виробників'),f0:r=>r.comp,kind:'inc',kids:pk(q=>q.comp)});
+  add({id:'lk',src:['sales'],n:op('+','Компенсація логістичних контрактів'),f0:r=>z(r.lk),kind:'inc',kids:pk(q=>q.lk)});
   add({src:['fin'],n:op('+','Інші доходи'),f0:r=>r.otherInc,kind:'inc'});
   add({src:['sales','fin'],n:op('=','Валовий дохід'),f0:r=>r.margin+r.compAll,kind:'inc',cls:'tsub',keep:1});
   sec('Операційні витрати',{f0:r=>r.opex,kind:'exp',tn:'разом витрати',src:['tk','mk','sklad','log','admin','fin']});
@@ -3697,7 +3698,7 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   add({id:'kg',src:['sales'],n:'Продажі, кг',f0:r=>r.kg,kind:'info',kids:pk(q=>q.kg),nopct:1,cls:'info'});
   add({id:'price',src:['sales'],n:'Середня ціна, грн/кг',f0:r=>r.kg?r.sales/r.kg:0,kind:'info',kids:pkPrice(),nopct:1,d:2,cls:'info'});
   add({src:['sales'],n:op('','Валова маржа на 1 кг, грн'),f0:r=>r.kg?r.margin/r.kg:0,kind:'info',nopct:1,d:2,cls:'info'});
-  add({src:['sales','fin'],n:op('+','Компенсації та інші доходи на 1 кг, грн'),f0:r=>r.kg?r.compAll/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Компенсації виробників',r=>r.kg?r.comp/r.kg:0],['Інші доходи',r=>r.kg?r.otherInc/r.kg:0]],id:'compkg'});
+  add({src:['sales','fin'],n:op('+','Компенсації та інші доходи на 1 кг, грн'),f0:r=>r.kg?r.compAll/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Компенсації виробників',r=>r.kg?r.comp/r.kg:0],['Компенсація логістичних контрактів',r=>r.kg?z(r.lk)/r.kg:0],['Інші доходи',r=>r.kg?r.otherInc/r.kg:0]],id:'compkg'});
   add({src:['sales','fin'],n:op('=','Валовий дохід на 1 кг, грн'),f0:r=>r.kg?(r.margin+r.compAll)/r.kg:0,kind:'info',nopct:1,d:2,cls:'info tsub'});
   add({id:'opkg',src:['tk','mk','sklad','log','admin','fin'],n:op('−','Операційні витрати на 1 кг, грн'),f0:r=>r.kg?r.opex/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Витрати ТК',r=>r.kg?r.tk/r.kg:0],['Маркетинг',r=>r.kg?r.mk/r.kg:0],['Логістика',r=>r.kg?r.L/r.kg:0],['Склад',r=>r.kg?r.S/r.kg:0],['Адмін філії',r=>r.kg?r.A/r.kg:0],['ПДВ',r=>r.kg?r.vat/r.kg:0]]});
     add({src:['*'],n:op('=','Чистий прибуток на 1 кг, грн'),f0:r=>r.kg?r.ebitda/r.kg:0,kind:'info',nopct:1,d:2,cls:'info tsub'});
@@ -4136,9 +4137,72 @@ function sxMenu(){const w=document.createElement('div');w.className='xh';w.datas
   p.insertAdjacentHTML('beforeend','<div class="xhh fct">Факт продажу</div>');
   p.append(it(5,'Скачати шаблон факту','Сума, вага і маржа · усі філії одним файлом',()=>xlSave(`Шаблон_Факт_продажу_${S.month}.xlsx`,xlPlan2Build(true)),!S.dl),
            it(6,'Внести факт з файлу','Окремо від плану · план не змінюється',stepFactUpload));
+  p.insertAdjacentHTML('beforeend','<div class="xhh">Компенсація логістичних контрактів</div>');
+  p.append(it(7,`Скачати шаблон · ${S.month.slice(0,4)} рік`,'Філія × виробник × місяці, з поточними сумами плану',()=>xlSave(`Логістичні_контракти_${S.month.slice(0,4)}.xlsx`,xlLkBuild(S.month.slice(0,4))),!S.dl),
+           it(8,'Внести з файлу','Річний файл «Філія · Номенклатура · місяці» · у план',()=>pickXlsx((wb,file)=>{const r=xlLkParse(wb);if(r.error){toast(r.error);return}r.file=file;lkDialog(r)})));
   w.append(b,p);return w}
 document.addEventListener('click',e=>{if(!e.target.closest('.xh'))document.querySelectorAll('.xh.open').forEach(x=>x.classList.remove('open'))});
 // ---------- План продажу v2 (усі філії одним файлом) і маржа ----------
+// ---------- Компенсація логістичних контрактів: річний файл «Філія · Номенклатура · місяці» → план, рядок lk:бренд розділу «Продажі і маржа» ----------
+function lkBrand(name){const BI=brandIndex(),nz=x=>x.replace(/[-–\/.,]/g,' ').replace(/\s+/g,' ').trim(),k=nz(bkey(name));if(!k)return null;if(BI[k])return BI[k];
+  const k2=k.replace(/^(сп|тов|пат|прат|пп|фоп|тд)\s+/,'');if(BI[k2])return BI[k2];const er=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),has=(a,b)=>new RegExp('(^|\\s)'+er(b)+'(\\s|$)').test(a);
+  let best=null,bl=0;Object.entries(BI).forEach(([n0,id])=>{const n=nz(n0);if(n.length<4)return;if((has(k2,n)||(k2.length>=4&&has(n,k2)))&&n.length>bl){best=id;bl=n.length}});return best}
+function xlLkParse(wb){const out={kind:'lk',months:[],rows:[],warnings:[],error:null};
+  for(const sn of wb.SheetNames){const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:false});
+    for(let h=0;h<Math.min(aoa.length,30);h++){const hr=aoa[h]||[];const cb=hr.findIndex(x=>x!=null&&/^(филиал|філія|филия|філіал)$/.test(String(x).trim().toLowerCase()));if(cb<0)continue;
+      const cn=cb+1,mc=[];hr.forEach((x,j)=>{if(j<=cn||x==null)return;const m=sxMonth(x);if(m&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m))mc.push([j,m])});if(!mc.length)continue;
+      out.months=[...new Set(mc.map(x=>x[1]))].sort();const idx={};
+      for(let r=h+1;r<aoa.length;r++){const row=aoa[r]||[];const bn=row[cb]!=null?String(row[cb]).trim():'',nm=row[cn]!=null?String(row[cn]).trim():'';
+        if(!bn||/^(итог|разом|всего|всього|усього|total)/i.test(bn))continue;if(!nm)continue;
+        const vals={};let bad=false,any=false;mc.forEach(([j,m])=>{const x=numX(row[j]);if(x==null)return;if(Number.isNaN(x)){bad=true;return}vals[m]=(vals[m]||0)+x;any=true});
+        if(bad)out.warnings.push(`Рядок ${r+1}: є не число — ці клітинки пропущено.`);if(!any)continue;
+        const b=sxMatchBranch(bn);if(!b){out.warnings.push(`Рядок ${r+1}: філію «${bn}» не знайдено — пропущено.`);continue}
+        const key=b.id+'|'+bkey(nm);let o=idx[key];if(!o){o=idx[key]={b:b.id,bn:b.name,name:nm,auto:lkBrand(nm),vals:{}};o.bid=o.auto;out.rows.push(o)}
+        Object.entries(vals).forEach(([m,x])=>o.vals[m]=(o.vals[m]||0)+x)}
+      if(!out.rows.length)out.error='У файлі не знайдено жодного рядка «філія — номенклатура — суми».';return out}}
+  out.error='Не знайдено заголовок «Филиал / Філія · Номенклатура · місяці». Скачайте шаблон у меню Excel.';return out}
+function xlLkBuild(y){const wb=XLSX.utils.book_new();const ws={};const ms=Array.from({length:12},(_,i)=>`${y}-${String(i+1).padStart(2,'0')}`);const BB=brandById();
+  ws['B1']={t:'s',v:`План на ${y} рік · Компенсація логістичних контрактів`,s:XS.title};ws['B2']={t:'s',v:'грн з ПДВ · один рядок = філія + виробник (бренд). Рядки «ИТОГО» можна залишити — вони пропускаються.',s:XS.sub};
+  ['Філія','Номенклатура',...ms,'Разом'].forEach((h,j)=>ws[colL(1+j)+'4']={t:'s',v:h,s:j>1?XS.headN:XS.head});
+  const IN=sty(XS.input,{numFmt:'#,##0'});let r=5;
+  branches().forEach(b=>{const per={};ms.forEach(m=>{const d=getDoc('sales','plan',b.id,m);if(d&&d.values)Object.entries(d.values).forEach(([k,x])=>{if(k.startsWith('lk:')&&typeof x==='number'&&x){const id=k.slice(3);(per[id]=per[id]||{})[m]=x}})});
+    Object.keys(per).sort((a,c)=>((BB[a]||{}).name||a).localeCompare((BB[c]||{}).name||c,'uk')).forEach(id=>{ws['B'+r]={t:'s',v:b.name,s:XS.label};ws['C'+r]={t:'s',v:(BB[id]||{}).name||id,s:XS.label};let t=0;
+      ms.forEach((m,i)=>{const x=per[id][m];if(x)t+=x;ws[colL(3+i)+r]=x?{t:'n',v:x,s:IN}:{t:'s',v:'',s:IN}});ws[colL(15)+r]={t:'n',v:t,s:sty(XS.label,{numFmt:'#,##0'})};r++})});
+  for(let i=0;i<40;i++,r++){ws['B'+r]={t:'s',v:'',s:XS.input};ws['C'+r]={t:'s',v:'',s:XS.input};ms.forEach((m,j)=>ws[colL(3+j)+r]={t:'s',v:'',s:IN})}
+  ws['!cols']=[{wch:2},{wch:18},{wch:30},...ms.map(()=>({wch:12})),{wch:14}];ws['!rows']=[{hpt:22},{hpt:16},{hpt:6},{hpt:22}];ws['!freeze']={xSplit:3,ySplit:4};ws['!ref']=`A1:${colL(15)}${r}`;
+  XLSX.utils.book_append_sheet(wb,ws,'Логістичні контракти');return XLSX.write(wb,{bookType:'xlsx',type:'array'})}
+function lkDialog(r){document.querySelectorAll('.mdl').forEach(x=>x.remove());const ov=document.createElement('div');ov.className='mdl';const bx=document.createElement('div');bx.className='mdb';bx.style.width='min(880px,96vw)';bx.style.maxWidth='none';ov.append(bx);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
+  const ms=r.months,BB=brandById(),opts=Object.values(BB).sort((a,c)=>a.name.localeCompare(c.name,'uk'));const tot=o=>Object.values(o.vals).reduce((a,x)=>a+x,0);
+  bx.insertAdjacentHTML('beforeend',`<h3>Компенсація логістичних контрактів → план</h3><div class="hint">${esc(r.file||'')} · ${esc(monthName(ms[0],'nom'))} ${ms[0].slice(0,4)} – ${esc(monthName(ms[ms.length-1],'nom'))} ${ms[ms.length-1].slice(0,4)} · ${ms.length} міс.</div>`);
+  const nUnk=()=>r.rows.filter(o=>!o.bid).length;const info=document.createElement('div');info.className='mdi';bx.append(info);
+  const tw=document.createElement('div');tw.style.cssText='max-height:46vh;overflow:auto;margin:8px 0';const t=document.createElement('table');t.className='grid';t.style.width='100%';t.innerHTML='<thead><tr><th>Філія</th><th>У файлі</th><th>Бренд на сайті</th><th class="n">Разом, грн</th></tr></thead>';const tb=document.createElement('tbody');
+  const upd=()=>{const s=r.rows.filter(o=>o.bid).reduce((a,o)=>a+tot(o),0);info.innerHTML=`Рядків: <b>${r.rows.length}</b> по <b>${new Set(r.rows.map(o=>o.b)).size}</b> філіях · до запису <b>${fmt(Math.round(s))}</b> грн`+(nUnk()?` · <span style="color:var(--warn)">без бренду: ${nUnk()} — виберіть бренд або рядок не буде внесено</span>`:'')};
+  r.rows.forEach(o=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${esc(o.bn)}</td><td>${esc(o.name)}</td>`;const td=document.createElement('td');const sel=document.createElement('select');sel.style.cssText='width:100%;min-width:200px';
+    sel.innerHTML='<option value="">— не вносити —</option>'+opts.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}${b.pname!==b.name?' ('+esc(b.pname)+')':''}</option>`).join('');sel.value=o.bid||'';
+    const mark=()=>{tr.style.background=o.bid?'':'var(--warnbg, #fff4d6)'};sel.onchange=()=>{o.bid=sel.value||null;mark();upd()};mark();td.append(sel);tr.append(td);tr.insertAdjacentHTML('beforeend',`<td class="n">${fmt(Math.round(tot(o)))}</td>`);tb.append(tr)});
+  t.append(tb);tw.append(t);bx.append(tw);upd();
+  const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" checked> Замінити: у філіях з файлу за ці місяці спершу очистити наявні суми логістичних контрактів';bx.append(l);const repl=l.querySelector('input');
+  let rem=null;if(S.admin){const l2=document.createElement('label');l2.className='chk';l2.innerHTML='<input type="checkbox" checked> Запам’ятати вибрані бренди для нових назв (додати як синоніми в довідник)';bx.append(l2);rem=l2.querySelector('input')}
+  if(r.warnings.length)bx.insertAdjacentHTML('beforeend',`<ul class="mdw">${r.warnings.slice(0,8).map(w=>`<li>${esc(w)}</li>`).join('')}${r.warnings.length>8?`<li>…і ще ${r.warnings.length-8}</li>`:''}</ul>`);
+  const st=document.createElement('div');st.className='mdi';bx.append(st);const w=document.createElement('div');w.className='btns';const ok=document.createElement('button');ok.className='btn pri';ok.textContent='Внести в план';const cn=document.createElement('button');cn.className='btn';cn.textContent='Скасувати';cn.onclick=close;w.append(ok,cn);bx.append(w);
+  ok.onclick=async()=>{ok.disabled=true;ok.textContent='Записую…';st.textContent='';const res=await lkApply(r,repl.checked,rem&&rem.checked);close();if(!res)return;CC={},MEMO={};
+    if(!ms.includes(S.month)||S.scen!=='plan'){const mc=!ms.includes(S.month);if(mc){S.month=ms[0];setMonthUI(S.month)}S.scenOv=null;setScenSilent('plan');S.tab='sales';if(mc)subscribe()}render();
+    toast(`Логістичні контракти внесено: ${res.n} документів плану${res.skip.length?' · пропущено (закрито): '+[...new Set(res.skip)].join(', '):''}`)};
+  document.body.append(ov)}
+async function lkApply(r,replace,remember){if(!S.db){toast('Немає зв’язку зі сховищем');return null}let n=0;const skip=[];const by={};
+  r.rows.forEach(o=>{if(!o.bid)return;const t=(by[o.b]=by[o.b]||{});Object.entries(o.vals).forEach(([m,x])=>{const q=(t[m]=t[m]||{});q[o.bid]=(q[o.bid]||0)+x})});
+  for(const [b,per] of Object.entries(by)){const bn=(branches().find(x=>x.id===b)||{}).name||b;
+    for(const m of r.months){const items=per[m]||{};if(!replace&&!Object.keys(items).length)continue;let cur=await getSalesDoc(b,m,'plan');const s=cur&&cur.status;
+      if(!cur&&!Object.keys(items).length)continue;if(s==='approved'||(s==='submitted'&&!S.admin)){skip.push(bn+' '+m);continue}
+      cur=cur||{branch:b,period:m,scenario:'plan',section:'sales',status:'draft',values:{},comment:''};const v=Object.assign({},cur.values||{});const had=Object.keys(v).some(k=>k.startsWith('lk:'));
+      if(replace)Object.keys(v).forEach(k=>{if(k.startsWith('lk:'))delete v[k]});Object.entries(items).forEach(([x,val])=>{if(val)v['lk:'+x]=Math.round(val*100)/100});
+      if(!had&&!Object.keys(items).length)continue;cur.values=v;if(Array.isArray(cur.sel))cur.sel=[...new Set([...cur.sel,...Object.keys(items)])];
+      cur.lkSource='excel-lk:'+(r.file||'');cur.updatedAt=new Date().toISOString();cur.updatedBy=S.uid||null;
+      const id=docId(b,m,'plan','sales');try{await withTO(S.db.collection('sub').doc(id).set(JSON.parse(JSON.stringify(cur))),20000,'Запис');S.docs[id]=cur;n++}catch(e){console.error(e);skip.push(bn+' '+m+' ('+errTxt(e)+')')}}}
+  if(remember&&S.admin){let ch=false;r.rows.forEach(o=>{if(!o.bid||o.bid===o.auto)return;catalog().forEach(p=>(p.brands||[]).forEach(bb=>{if(bb.id!==o.bid)return;const al=bb.aliases||(bb.aliases=[]);if(!al.some(a=>bkey(a)===bkey(o.name))){al.push(o.name.trim());ch=true}}))});
+    if(ch)try{await withTO(S.db.doc('refs/config').set(S.cfg),20000,'Довідник')}catch(e){console.warn('aliases',e)}}
+  return {n,skip}}
+
 const SX2_ID='sales_plan2',SF2_ID='sales_fact2',SM_ID='sales_margin';
 const bkey=x=>String(x||'').toLowerCase().replace(/[«»"'`’]/g,'').replace(/[іїi]/g,'и').replace(/[єё]/g,'е').replace(/c/g,'с').replace(/\s+/g,' ').trim();
 function brandIndex(){const m={};catalog().forEach(p=>(p.brands||[]).forEach(b=>{[b.name,...(b.aliases||[])].forEach(n=>{m[bkey(n)]=b.id});m[bkey(b.id)]=b.id}));return m}
@@ -5191,8 +5255,8 @@ function renderRentAn(v){v.innerHTML='';const p=document.createElement('div');p.
     return {b,r,q,e,ep,epp,dpp:ep!=null&&epp!=null?ep-epp:null,ckg:r.kg?r.opex/r.kg:null,cpc:r.sales?r.opex/r.sales*100:null,pf:r.hasF&&r.plan&&r.plan.sales?r.sales/r.plan.sales*100:null,wc:r.wc,rowc:r.wc?e/r.wc*100:null,dz:r.dzDays,st:r.stockDays}}).filter(Boolean);
   if(sub==='prod'){
     const P={};catalog().forEach(pr=>P[pr.id]={id:pr.id,name:pr.name,sales:0,kg:0,margin:0,comp:0,tk:0,mk:0,ls:0,adm:0,pp:0,psales:0});let unalloc=0;
-    const addR=(r,tgt,pfx)=>{const kgT=r.kg||0,sT=r.sales||0;Object.entries(r.pr).forEach(([bid,q])=>{const o=tgt[BP[bid]];if(!o)return;const ls=kgT?(r.L+r.S)*q.kg/kgT:(sT?(r.L+r.S)*q.sales/sT:0),ad=sT?r.A*q.sales/sT:0;const pr=q.margin+q.comp-q.tk-(q.mkv+q.mkg)-ls-ad;
-      if(pfx){o.pp+=pr;o.psales+=q.sales;return}o.sales+=q.sales;o.kg+=q.kg;o.margin+=q.margin;o.comp+=q.comp;o.tk+=q.tk;o.mk+=q.mkv+q.mkg;o.ls+=ls;o.adm+=ad})};
+    const addR=(r,tgt,pfx)=>{const kgT=r.kg||0,sT=r.sales||0;Object.entries(r.pr).forEach(([bid,q])=>{const o=tgt[BP[bid]];if(!o)return;const ls=kgT?(r.L+r.S)*q.kg/kgT:(sT?(r.L+r.S)*q.sales/sT:0),ad=sT?r.A*q.sales/sT:0;const pr=q.margin+q.comp+z(q.lk)-q.tk-(q.mkv+q.mkg)-ls-ad;
+      if(pfx){o.pp+=pr;o.psales+=q.sales;return}o.sales+=q.sales;o.kg+=q.kg;o.margin+=q.margin;o.comp+=q.comp+z(q.lk);o.tk+=q.tk;o.mk+=q.mkv+q.mkg;o.ls+=ls;o.adm+=ad})};
     bs.forEach(b=>{const r=D[b];if(r){addR(r,P,false);unalloc+=(r.otherInc||0)-(r.vat||0)}const q=DP[b];if(q)addR(q,P,true)});
     const PL=Object.values(P).filter(o=>o.sales||o.tk||o.mk).map(o=>Object.assign(o,{profit:o.margin+o.comp-o.tk-o.mk-o.ls-o.adm}));PL.forEach(o=>{o.rent=o.sales?o.profit/o.sales*100:null;o.prent=o.psales?o.pp/o.psales*100:null});PL.sort((a,c)=>c.profit-a.profit);
     const T=PL.reduce((a,o)=>{['sales','kg','margin','comp','tk','mk','ls','adm','profit'].forEach(k=>a[k]+=o[k]);return a},{sales:0,kg:0,margin:0,comp:0,tk:0,mk:0,ls:0,adm:0,profit:0});
