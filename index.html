@@ -1798,7 +1798,7 @@ const SECTIONS=[
   lines:[['area','Площа офісу','м²',1],['price','Ціна оренди за м² з ПДВ','грн',1],['office_rent','Оренда офісів','грн'],['util','Комунальні витрати (офіс + склад)','грн'],['flats','Оренда квартир','грн'],['fuel_office','Пальне офіс','грн'],['zp_director','ЗП директора філії','грн'],['zp_deputy','ЗП заст. директора філії','грн'],['zp_auditor','ЗП аудитора','грн'],['zp_acc','ЗП бухгалтера + касира','грн'],['zp_ot','ЗП інженера з охорони праці','грн'],['zp_clean','ЗП прибиральниці / медика','грн'],['tax','Податки ЗП','грн'],['amort','Амортизація','грн'],['taxi','Проїзд у громадському транспорті, таксі','грн'],['mobile',"Мобільний зв'язок філії",'грн'],['hr','Витрати HR (навчання, привітання)','грн'],['collect','Інкасація','грн'],['inet','Інтернет','грн'],['acc','Бух. витрати, бланки','грн'],['fuel_nto','Пальне НТО','грн'],['stationery','Канцтовари','грн'],['printers','Обслуговування принтерів, картриджі','грн'],['fuel_gen','Пальне генератор','грн'],['household','Господарські витрати','грн'],['equip','Придбання оргтехніки','грн'],['other','Інші витрати та послуги','грн']]},
  {id:'staff',name:'Штатний розпис',hint:'Працівники згруповані за підрозділами — натисніть на смужку, щоб згорнути. Виберіть посаду зі списку — підрозділ, стаття ЗП і тип оплати підставляться самі. Фонд: оклад + доплати, або ставка за зміну × робочі дні + доплати. Податки = оклад ф1 × 45%. Суми ЗП і податків автоматично йдуть у план розділів Склад, Логістика, Адмін.'},
  {id:'fin',name:'Інші доходи і фінанси',hint:'Показники рівня філії.',
-  lines:[['other_inc','Інші доходи','грн'],['vat','ПДВ','грн'],['co_cost','Витрати ЦО','грн'],['amort_trucks','Амортизація вантажних авто','грн'],['amort_cars','Амортизація легкових авто','грн'],['profit_tax','Податок на прибуток','грн'],['bank','% банку','грн'],['dz_days','ДЗ за товар (від покупців)','днів',1],['workdays','Робочих днів склад / логістика','днів',1]]}
+  lines:[['other_inc','Інші доходи','грн'],['vat','ПДВ','грн'],['co_cost','Витрати ЦО','грн'],['hr','Витрати HR','грн'],['amort_trucks','Амортизація вантажних авто','грн'],['amort_cars','Амортизація легкових авто','грн'],['profit_tax','Податок на прибуток','грн'],['bank','% банку','грн'],['dz_days','ДЗ за товар (від покупців)','днів',1],['workdays','Робочих днів склад / логістика','днів',1]]}
 ];
 const SEC=Object.fromEntries(SECTIONS.map(s=>[s.id,s]));
 const STAFF_DEPTS={sklad:{n:'Склад',lines:['zp_loaders','zp_store','zp_head']},log:{n:'Логістика',lines:['zp_drv','zp_drv_exp','zp_load','zp_load_exp','zp_mech','zp_log_office']},admin:{n:'Адмін',lines:['zp_director','zp_deputy','zp_auditor','zp_acc','zp_ot','zp_clean']}};
@@ -1873,11 +1873,11 @@ function calc0(sc,m,b){if(isY(m))return calcY(sc,m,b);
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   const S_=sum(sk),L_=sum(lg),A_=sum(ad);const otherInc=z(val('fin','other_inc',sc,m,b)),vat=z(val('fin','vat',sc,m,b));
   const compAll=comp+lk+otherInc,mk=mkv+mkg,opex=S_+L_+A_+vat+tk+mk,ebitda=margin-opex+compAll;
-  const coP=(sc==='plan'||(sc==='ff'&&!getDoc('fin','fact',b,m)))?coPct(b,m):null;const co=coP!=null?Math.round((sc==='plan'?sales:calc('plan',m,b).sales)*coP)/100:z(val('fin','co_cost',sc,m,b)),at=z(val('fin','amort_trucks',sc,m,b)),ac=z(val('fin','amort_cars',sc,m,b)),ebit=ebitda-co-at-ac;
+  const coP=(sc==='plan'||(sc==='ff'&&!getDoc('fin','fact',b,m)))?coPct(b,m):null;const co0=coP!=null?Math.round((sc==='plan'?sales:calc('plan',m,b).sales)*coP)/100:z(val('fin','co_cost',sc,m,b)),hr=z(val('fin','hr',sc,m,b)),co=co0+hr,at=z(val('fin','amort_trucks',sc,m,b)),ac=z(val('fin','amort_cars',sc,m,b)),ebit=ebitda-co-at-ac;
   const pt=z(val('fin','profit_tax',sc,m,b)),bank=z(val('fin','bank',sc,m,b)),net=ebit-pt-bank;
   const [yy,mo]=m.split('-').map(Number);const dim=new Date(yy,mo,0).getDate();
   const dzA=dzAmt(sc,b,m);const dz=dzA!=null?dzA:sales/dim*z(val('fin','dz_days',sc,m,b));const wd=val('fin','workdays',sc,m,b)||21;
-  return {pr,sales,kg,margin,cost:sales-margin,comp,lk,otherInc,compAll,tk,mkv,mkg,mk,sk,lg,ad,S:S_,L:L_,A:A_,vat,opex,ebitda,co,ebitdaCO:ebitda-co,at,ac,ebit,pt,bank,net,dz,stock:zst(),wc:dz+zst()+opex,stockDays:sales-margin>0&&zst()?zst()/((sales-margin)/zapWD('fact',b,m)):0,dzDays:sales>0&&dz?dz/(sales/dim):0};
+  return {pr,sales,kg,margin,cost:sales-margin,comp,lk,otherInc,compAll,tk,mkv,mkg,mk,sk,lg,ad,S:S_,L:L_,A:A_,vat,opex,ebitda,co,co0,hr,ebitdaCO:ebitda-co,at,ac,ebit,pt,bank,net,dz,stock:zst(),wc:dz+zst()+opex,stockDays:sales-margin>0&&zst()?zst()/((sales-margin)/zapWD('fact',b,m)):0,dzDays:sales>0&&dz?dz/(sales/dim):0};
   function zst(){if(zst.v!=null)return zst.v;let t=null;try{let mm=m;for(let i=0;i<3&&t==null;i++){t=zapCalc('fact',b,mm).tot;if(sc!=='plan')break;mm=prevMonth(mm)}}catch(e){}return zst.v=t!=null?t:stock}
 }
 
@@ -2255,7 +2255,7 @@ let updateTotals=()=>{};
 const CO_PCT_DEF={'кременчук':4.385910285297231,'лубни':4.427233600065895,'полтава':4.3943319949472315,'ніжин':4.145343810437425,'дніпро':4.4049432010788,'харків':4.401501747510481,'лозова':4.284788602835165,'рівне':4.410716298193582,'суми':3.2269060264617497,'черкаси':4.563770537620306,'умань':4.717925385301134,'хмельницький':20.149559613934535,'шепетівка':21.037600859512644,'кропивницький':7.922109091982528,'київ':2.6359864599094696,'житомир':2.549943643508879,'чернігів':2.5492789645416307};
 function coPctDef(b){const br=branches().find(x=>x.id===b);const n=br?String(br.name).trim().toLowerCase():'';return CO_PCT_DEF[n]??null}
 function coPct(b=S.branch,m=S.month){let PB={};try{PB=((LGm(m).branches||{})[b])||{}}catch(e){}return typeof PB.co_pct==='number'?PB.co_pct:coPctDef(b)}
-function planOf(sec,k,b=S.branch,m=S.month){const P=calc('plan',m,b);if(sec==='fin'&&k==='co_cost'&&P.co)return P.co;const mp={sklad:P.sk,log:P.lg,admin:P.ad}[sec];if(mp&&mp[k]!=null&&mp[k]!==0)return mp[k];
+function planOf(sec,k,b=S.branch,m=S.month){const P=calc('plan',m,b);if(sec==='fin'&&k==='co_cost'&&P.co0)return P.co0;const mp={sklad:P.sk,log:P.lg,admin:P.ad}[sec];if(mp&&mp[k]!=null&&mp[k]!==0)return mp[k];
   try{if(sec==='log'&&Object.keys(planKg(b,m)).length){const M=logiCalc(b,m).m;const x={vehicles:M.T,trips:Math.round(M.U+M.E),trips_hired:M.Oh,avg_km:M.tripKm}[k];if(x)return x}
     if(sec==='sklad'){const M=skladCalc(b,m).m;const x={area:M.area,price:M.price}[k];if(x)return x}}catch(e){}
   return val(sec,k,'plan',m,b)}
@@ -2788,7 +2788,7 @@ function axRawRows(sh){const bs=sh.branches==='all'?null:new Set(sh.branches),ms
 function axMetrics(){const M=[];const T=(id,n,u)=>M.push({id,n,u:u||'грн',lvl:'total',get:(r)=>z(r[id])});const B=(id,n,u,fn)=>M.push({id,n,u:u||'грн',lvl:'brand',get:(r,br)=>br?br.reduce((a,x)=>a+z(fn((r.pr||{})[x]||{})),0):z(fn(r))});
   B('sales','Продажі, грн з ПДВ','грн',q=>q.sales);B('kg','Продажі, кг','кг',q=>q.kg);B('margin','Валова маржа','грн',q=>q.margin);B('cost','Собівартість','грн',q=>q.cost!=null?q.cost:(q.sales||0)-(q.margin||0));B('comp','Компенсації виробників','грн',q=>q.comp);B('lk','Компенсація логістичних контрактів','грн',q=>q.lk);
   B('tk','Витрати ТК','грн',q=>q.tk);B('mkv','Маркетинг за рахунок виробника','грн',q=>q.mkv);B('mkg','Маркетинг за рахунок Галактики','грн',q=>q.mkg);B('mk','Маркетинг разом','грн',q=>z(q.mkv)+z(q.mkg));
-  [['otherInc','Інші доходи'],['L','Логістика разом'],['S','Склад разом'],['A','Адмін філії разом'],['vat','ПДВ'],['opex','Операційні витрати'],['ebitda','Чистий прибуток (валовий дохід − операційні витрати)'],['co','Витрати ЦО'],['ebitdaCO','Прибуток після витрат ЦО'],['at','Амортизація вантажних авто'],['ac','Амортизація легкових авто'],['ebit','Після амортизації'],['pt','Податок на прибуток'],['bank','Відсотки банку'],['net','Після амортизації, податку і % банку'],['dz','Дебіторка'],['stock','Залишки (запаси)'],['wc','Робочий капітал']].forEach(([id,n])=>T(id,n));
+  [['otherInc','Інші доходи'],['L','Логістика разом'],['S','Склад разом'],['A','Адмін філії разом'],['vat','ПДВ'],['opex','Операційні витрати'],['ebitda','Чистий прибуток (валовий дохід − операційні витрати)'],['co','Витрати ЦО (разом з HR)'],['hr','Витрати HR'],['ebitdaCO','Прибуток після витрат ЦО'],['at','Амортизація вантажних авто'],['ac','Амортизація легкових авто'],['ebit','Після амортизації'],['pt','Податок на прибуток'],['bank','Відсотки банку'],['net','Після амортизації, податку і % банку'],['dz','Дебіторка'],['stock','Залишки (запаси)'],['wc','Робочий капітал']].forEach(([id,n])=>T(id,n));
   [['heads','Штатних одиниць (працівників) разом','осіб','units'],['headsSklad','Штатних одиниць: склад','осіб','sklad'],['headsLog','Штатних одиниць: логістика','осіб','log'],['headsAdmin','Штатних одиниць: адміністрація','осіб','admin'],['staffFund','Фонд ЗП за штатним розписом, грн/міс','грн','fund'],['staffTax','Податки ЗП за штатним розписом, грн/міс','грн','tax']].forEach(([id,n,u,k])=>M.push({id,n,u,lvl:'total',staff:1,get:(r,br,c)=>c?axStaff(c.b,c.m)[k]||0:0}));
   M.push({id:'gross',n:'Валовий дохід (маржа + компенсації + інші доходи)',u:'грн',lvl:'total',get:r=>z(r.margin)+z(r.compAll)});
   [['sklad','sk','Склад'],['log','lg','Логістика'],['admin','ad','Адмін філії']].forEach(([s,k,nm])=>SEC[s].lines.filter(l=>!l[3]).forEach(([lk,ln])=>M.push({id:k+'.'+lk,n:nm+' · '+ln,u:'грн',lvl:'total',get:r=>z((r[k]||{})[lk])})));
@@ -3566,7 +3566,7 @@ function fmtShort(v){if(v==null||isNaN(v))return '—';const a=Math.abs(v);const
 
 
 // --- Бюджет
-function sumCalc(arr){const o={pr:{},sk:{},lg:{},ad:{}};const num=['sales','kg','margin','cost','comp','lk','otherInc','compAll','tk','mkv','mkg','mk','S','L','A','vat','opex','ebitda','co','ebitdaCO','at','ac','ebit','pt','bank','net','dz','stock','wc'];
+function sumCalc(arr){const o={pr:{},sk:{},lg:{},ad:{}};const num=['sales','kg','margin','cost','comp','lk','otherInc','compAll','tk','mkv','mkg','mk','S','L','A','vat','opex','ebitda','co','co0','hr','ebitdaCO','at','ac','ebit','pt','bank','net','dz','stock','wc'];
   num.forEach(k=>o[k]=arr.reduce((a,r)=>a+(r[k]||0),0));
   arr.forEach(r=>{Object.entries(r.pr).forEach(([id,q])=>{const t=o.pr[id]||(o.pr[id]={});Object.entries(q).forEach(([k,v])=>t[k]=(t[k]||0)+v)});['sk','lg','ad'].forEach(g=>Object.entries(r[g]).forEach(([k,v])=>o[g][k]=(o[g][k]||0)+v))});
   const daily=(v,d)=>arr.reduce((a,r)=>a+(r[v]&&r[d]?r[v]/r[d]:0),0);const dd=daily('dz','dzDays'),sd=daily('stock','stockDays');o.dzDays=dd?o.dz/dd:0;o.stockDays=sd?o.stock/sd:0;return o}
@@ -3686,7 +3686,7 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   add({src:['fin'],n:op('−','ПДВ'),f0:r=>r.vat,kind:'exp'});
   add({src:['tk','mk','sklad','log','admin','fin'],n:op('=','Разом операційні витрати'),f0:r=>r.opex,kind:'exp',cls:'tsub',keep:1});
   sec('Витрати ЦО',{f0:r=>r.co,kind:'exp',tn:'центральний офіс',src:['fin']});
-  add({src:['fin'],n:op('−','Витрати ЦО'),f0:r=>r.co,kind:'exp',keep:1});
+  add({id:'co',src:['fin'],n:op('−','Витрати ЦО'),f0:r=>r.co,kind:'exp',keep:1,kids:[['Витрати ЦО (% від продажів)',r=>z(r.co0)],['Витрати HR',r=>z(r.hr)]]});
   sec('Прибуток',{f0:r=>r.ebitda,kind:'inc',tn:'чистий прибуток',src:['*']});
   add({src:['*'],n:op('=','Чистий прибуток')+' <span class="pnote">валовий дохід − операційні витрати</span>',f0:r=>r.ebitda,kind:'inc',cls:'k',keep:1});
   add({src:['*'],n:op('=','Прибуток після витрат ЦО'),f0:r=>r.ebitda-r.co,kind:'inc',cls:'tsub',keep:1});
