@@ -2264,8 +2264,10 @@ function planOf(sec,k,b=S.branch,m=S.month){const P=calc('plan',m,b);if(sec==='f
 const tkHas=d=>!!(d&&d.values&&Object.entries(d.values).some(([k,v])=>typeof v==='number'&&v!==0&&TK_CODES.has(k.split(':')[0])));
 function tkAll(b){const mk='ta|'+b;return MEMO[mk]||(MEMO[mk]=tkAll0(b))}
 function tkAll0(b){const all=Object.assign({},S.staffDocs||{});Object.entries(S.docs).forEach(([id,d])=>{if(d&&d.section==='tk')all[id]=d});const by={};
-  Object.values(all).forEach(d=>{if(d&&d.section==='tk'&&d.scenario==='plan'&&d.branch===b&&tkHas(d))by[d.period]=d});return by}
-function tkInherit(b,m){const by=tkAll(b);const ks=Object.keys(by).filter(k=>k!==m).sort();const k=ks.filter(x=>x<m).pop()||ks.find(x=>x>m);return k?{m:k,d:by[k]}:null}
+  Object.values(all).forEach(d=>{if(d&&!d._y&&!isY(d.period)&&d.section==='tk'&&d.scenario==='plan'&&d.branch===b&&tkHas(d))by[d.period]=d});return by}
+function tkInherit(b,m){const by=tkAll(b);const ks=Object.keys(by).filter(k=>k!==m).sort();const k=ks.filter(x=>x<m).pop()||(tkSales(b,m)?ks.find(x=>x>m):null);return k?{m:k,d:by[k]}:null}
+// місяць до першого плану ТК бере наступний план лише тоді, коли в ньому є продажі (а не самі кг логістичних контрактів)
+function tkSales(b,m){return ['plan','fact'].some(sc=>{const d=getDoc('sales',sc,b,m);return !!(d&&d.values&&Object.entries(d.values).some(([k,v])=>k.startsWith('s_uah:')&&typeof v==='number'&&v))})}
 function tkValues(sc,m,b){const own=getDoc('tk',sc==='ff'?'fact':sc,b,m);if(sc==='fact')return (own&&own.values)||{};if(sc==='ff'&&tkHas(own))return own.values;
   const pl=getDoc('tk','plan',b,m);if(tkHas(pl))return pl.values;const inh=tkInherit(b,m);return inh?inh.d.values:((pl&&pl.values)||{})}
 function renderTkInh(v,p,sec,inh){const ro=!editable('tk');const vals=inh.d.values;const mg=x=>monthName(x,'gen')+' '+x.slice(0,4);
