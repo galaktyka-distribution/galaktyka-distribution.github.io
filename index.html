@@ -3788,6 +3788,13 @@ function expRows(net,bid,lvl,sel){const sv={b:S.branch,sc:S.bScope,o:S.open,o3:S
           ot.forEach(k=>out.push(k));i=j-1}continue}out.push(x)}
     const L=lvl||3;return {R:out.filter(x=>x.sec||(x.lvl||1)<=L),pl:r.pl,fa:r.fa}}finally{S.branch=sv.b;S.bScope=sv.sc;S.open=sv.o;S.open3=sv.o3;S.lvl4=sv.l4;CC={},MEMO={}}}
 const expTxt=n=>String(n).replace(/<span class="pnote">.*?<\/span>/,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+// Оформлення вигрузки: товста рамка навколо кожного блоку колонок і темніший фон у «Відхилення» та «Виконання»
+const EXP_DK={'':'DCE6EC','EEF3F6':'C9D8E1','FFF4D6':'F1DB9A','E4F0F4':'BFD9E3','0F5F7A':'0A3D50','3D7F99':'28596D'};
+function expDeco(ws,r0,r1,blocks,dev){const memo=new Map(),ids=new Map(),E={style:'medium',color:{rgb:'16313D'}};const D=new Set(dev);
+  blocks.forEach(([c0,c1])=>{for(let c=c0;c<=c1;c++)for(let r=r0;r<=r1;r++){const a=colL(c)+(r+1),x=ws[a]||(ws[a]={t:'s',v:''}),s=x.s||{},d=D.has(c)&&r>=3;const e=(c===c0?1:0)|(c===c1?2:0)|(r===r0?4:0)|(r===r1?8:0);if(!e&&!d)continue;
+    if(!ids.has(s))ids.set(s,ids.size);const k=ids.get(s)+'|'+e+'|'+(d?1:0);let n=memo.get(k);
+    if(!n){n=Object.assign({},s);if(e){n.border=Object.assign({},s.border||XB);if(e&1)n.border.left=E;if(e&2)n.border.right=E;if(e&4)n.border.top=E;if(e&8)n.border.bottom=E}
+      if(d){const f=(s.fill&&s.fill.fgColor&&s.fill.fgColor.rgb)||'';if(EXP_DK[f])n.fill={fgColor:{rgb:EXP_DK[f]}}}memo.set(k,n)}x.s=n}})}
 function expSheet(title,sub,X){const ws={},rows=[];const A=(c,r)=>colL(c)+(r+1);const B=XB;
   const st={t:XS.title,s:XS.sub,h:XS.head,hn:XS.headN,
     sec:{font:{name:'Calibri',sz:10,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'3D7F99'}},border:B},
@@ -3808,6 +3815,7 @@ function expSheet(title,sub,X){const ws={},rows=[];const A=(c,r)=>colL(c)+(r+1);
     ws[A(5,r)]={t:'n',v:Math.round((f-p)*100)/100,f:`D${R1}-B${R1}`,s:vs};ws[A(6,r)]=info?{t:'s',v:'',s:ls}:{t:'n',v:pv(f,p),f:`IF(B${R1}=0,"",D${R1}/B${R1})`,s:ps};
     if(x.lvl>1)rows[r]={level:x.lvl-1,hidden:false};r++});
   ws[A(0,r+1)]={t:'s',v:'Групування рядків: кнопки 1-2-3 ліворуч над номерами рядків — згорнути або розгорнути виробників, бренди і статті.',s:st.s};
+  expDeco(ws,3,r-1,[[0,0],[1,2],[3,4],[5,6]],[5,6]);
   ws['!ref']=`A1:G${r+2}`;ws['!cols']=[{wch:54},{wch:15},{wch:9},{wch:15},{wch:9},{wch:14},{wch:10}];ws['!rows']=rows;ws['!freeze']={xSplit:1,ySplit:4};ws['!outline']={above:true};return ws}
 function expHas(b,m){const ms=isY(m)?ymList(yOf(m)):[m];return ms.some(x=>SECTIONS.some(s=>getDoc(s.id,'plan',b,x)||getDoc(s.id,'fact',b,x)))}
 
@@ -3848,6 +3856,7 @@ function expMonths(B,y,ttl,L){const ws={},rows=[];const ms=ymList(y);const ids=B
     if(x.lvl>1)rows[r]={level:x.lvl-1,hidden:false};r++});
   if(!MI.length)ws[A(0,4)]={t:'s',v:'За цей рік ще немає даних.',s:st.s};
   ws[A(0,r+1)]={t:'s',v:'Групування рядків: кнопки 1-2-3 ліворуч над номерами рядків — згорнути або розгорнути виробників, бренди і статті.',s:st.s};
+  if(MI.length)expDeco(ws,2,r-1,[[0,0],...blocks.map((_,n)=>[1+n*6,6+n*6])],blocks.flatMap((_,n)=>[5+n*6,6+n*6]));
   ws['!ref']=`A1:${colL(Math.max(1,blocks.length*6))}${r+2}`;ws['!cols']=[{wch:46},...blocks.flatMap(()=>[{wch:13},{wch:8},{wch:13},{wch:8},{wch:12},{wch:9}])];ws['!rows']=rows;ws['!merges']=merges;ws['!freeze']={xSplit:1,ySplit:4};ws['!outline']={above:true};return ws}
 function expStaff(B,m){const ws={};const mm=isY(m)?(yOf(m)===curYM().slice(0,4)?curYM():yOf(m)+'-12'):m;const cs=(nf,bold,fill)=>({font:{name:'Calibri',sz:10,bold:!!bold,color:{rgb:XC.ink}},border:XB,...(nf?{numFmt:nf}:{}),...(fill?{fill:{fgColor:{rgb:fill}}}:{})});const N0='#,##0;[Red]-#,##0;"–"';
   const H=['Філія','Підрозділ','Посада','Стаття ЗП','Од.','Оплата','Ставка / оклад ПРЗО','Оклад ф1','Доплати','Фонд ЗП, грн/міс','Податки, грн/міс'];
