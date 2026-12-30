@@ -2068,7 +2068,7 @@ function calc0(sc,m,b){if(isY(m))return calcY(sc,m,b);
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   const S_=sum(sk),L_=sum(lg),A_=sum(ad);const otherInc=z(val('fin','other_inc',sc,m,b)),vat=z(val('fin','vat',sc,m,b));
   const compAll=comp+lk+otherInc,mk=mkv+mkg,opex=S_+L_+A_+vat+tk+mk,ebitda=margin-opex+compAll;
-  const coP=(sc==='plan'||(sc==='ff'&&!getDoc('fin','fact',b,m)))?coPct(b,m):null;const co0=coP!=null?Math.round((sc==='plan'?sales:calc('plan',m,b).sales)*coP)/100:z(val('fin','co_cost',sc,m,b)),hr=z(val('fin','hr',sc,m,b)),co=co0+hr,at=z(val('fin','amort_trucks',sc,m,b)),ac=z(val('fin','amort_cars',sc,m,b)),ebit=ebitda-co-at-ac;
+  const coP=(sc==='plan'||(sc==='ff'&&!getDoc('fin','fact',b,m)))?coPct(b,m):null;const coS=coP!=null?(sc==='plan'?sales:calc('plan',m,b).sales):0,coV=coP!=null&&!coS?val('fin','co_cost','plan',m,b):null;const co0=coV!=null?coV:coP!=null?Math.round(coS*coP)/100:z(val('fin','co_cost',sc,m,b)),hr=z(val('fin','hr',sc,m,b)),co=co0+hr,at=z(val('fin','amort_trucks',sc,m,b)),ac=z(val('fin','amort_cars',sc,m,b)),ebit=ebitda-co-at-ac;
   const pt=z(val('fin','profit_tax',sc,m,b)),bank=z(val('fin','bank',sc,m,b)),net=ebit-pt-bank;
   const [yy,mo]=m.split('-').map(Number);const dim=new Date(yy,mo,0).getDate();
   const dzA=dzAmt(sc,b,m);const dz=dzA!=null?dzA:sales/dim*z(val('fin','dz_days',sc,m,b));const wd=val('fin','workdays',sc,m,b)||21;
@@ -2559,7 +2559,7 @@ function renderSection(v,sec){v.innerHTML='';const p=document.createElement('div
           if(k==='area'&&PB.office_area!=null){ph=fmt(PB.office_area,1);if(dv.area==null)note='<span class="lsrc">довідник</span> «Офіси філій»'}
           if(k==='price'&&PB.office_price!=null){ph=fmt(PB.office_price,2);if(dv.price==null)note='<span class="lsrc">довідник</span> «Офіси філій»'}
           if(k==='office_rent'&&oa!=null&&op!=null){ph=fmt(Math.round(oa*op));note=dv.office_rent==null?`<span class="lsrc">розрахунок</span> площа ${fmt(oa,1)} м² × ${fmt(op,2)} грн`:`<span class="lsrc">вручну</span> за довідником було б ${fmt(Math.round(oa*op))}`}}
-        let coRo=false;if(sec.id==='fin'&&k==='co_cost'&&S.scen==='plan'){const cp=coPct(S.branch,S.month);if(cp!=null){const sl=calc('plan').sales;coRo=true;td.className='n stv';td.textContent=fmt(Math.round(sl*cp/100));note=`<span class="lsrc">розрахунок</span> ${fmt(cp,2)}% від плану продажів ${fmtShort(sl)} грн`}}
+        let coRo=false;if(sec.id==='fin'&&k==='co_cost'&&S.scen==='plan'){const cp=coPct(S.branch,S.month);if(cp!=null&&!calc('plan').sales)note='<span class="lsrc">вручну</span> плану продажів немає — сума на місяць';else if(cp!=null){const sl=calc('plan').sales;coRo=true;td.className='n stv';td.textContent=fmt(Math.round(sl*cp/100));note=`<span class="lsrc">розрахунок</span> ${fmt(cp,2)}% від плану продажів ${fmtShort(sl)} грн`}}
         if(!coRo){const ci=cellInput(sec.id,k,ro,ph);if(sec.id==='admin'&&S.scen==='plan'&&ph)ci.classList.add('refph');td.append(ci)}}tr.append(td);
       if(S.scen==='fact'){const pv=planOf(sec.id,k);tr.insertAdjacentHTML('beforeend',`<td class="n" style="color:var(--muted)">${pv?fmt(pv<100&&pv%1?pv:Math.round(pv),pv<100&&pv%1?1:0):''}</td>`)}
       tr.insertAdjacentHTML('beforeend',`<td class="snote">${note}</td>`);tb.append(tr)});
