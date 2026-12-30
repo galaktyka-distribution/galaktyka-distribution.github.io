@@ -4539,7 +4539,7 @@ function xlDzParse(wb){const name=wb.SheetNames.find(n=>{const a=wb.Sheets[n]['A
   if(!out.month)out.warnings.push(out.monthRaw?`Місяць «${out.monthRaw}» не розпізнано — виберіть нижче.`:'Місяць не вказано у файлі — виберіть нижче.');
   aoa.forEach((row,i)=>{row=row||[];let b=null,x=null;
     if(c0>=0){b=row[c0]!=null&&String(row[c0]).trim()?sxMatchBranch(row[c0]):null;x=numX(row[c0+1]);if(row[c0]==null&&x==null)return;if(x==null)return;if(Number.isNaN(x)){out.warnings.push(`Рядок ${i+7}: не число — пропущено.`);return}if(!b){out.warnings.push(`Рядок ${i+7}: філію «${row[c0]??''}» не знайдено — пропущено.`);return}}
-    else{for(const c of row){if(!b&&typeof c==='string'&&c.trim())b=sxMatchBranch(c);else if(b&&x==null){const n=numX(c);if(n!=null&&!Number.isNaN(n))x=n}}if(!b||x==null)return}
+    else{for(const c of row){if(!b&&typeof c==='string'&&c.trim())b=sxMatchBranch(c.replace(/^\s*ГТ\s+/i,''));else if(b&&x==null){const n=numX(c);if(n!=null&&!Number.isNaN(n))x=n}}if(!b){const t=row.find(c=>typeof c==='string'&&c.trim());if(t&&!/разом|всього|итог|підсум/i.test(t)&&row.some(c=>typeof c==='number'))out.warnings.push(`Філію «${t.trim()}» не знайдено — пропущено.`);return}if(x==null)return}
     const o=((out.items[b.id]=out.items[b.id]||{})._br=out.items[b.id]._br||{});o.dz=(o.dz||0)+x;out.rows++});
   if(!out.rows)out.error='У файлі не знайдено жодної філії з сумою дебіторки.';return out}
 function sec2Menu(secId){const sec=SEC[secId];const w=document.createElement('div');w.className='xh';w.dataset.kind='xl';
@@ -4552,15 +4552,17 @@ function sec2Menu(secId){const sec=SEC[secId];const w=document.createElement('di
            it(2,'Внести з файлу',secId==='zap'?'По філіях і брендах · лише факт':'По філіях і брендах · план або факт',()=>pickXlsx((wb,file)=>{const r=xlSec2Parse(wb);if(!r||r.sec!==secId){toast('Це не шаблон для «'+sec.name+'». Скачайте його в меню Excel (крок 1).');return}r.file=file;bulkDialog(r)})));
   if(secId==='zap'){p.insertAdjacentHTML('beforeend','<div class="xhh">Дебіторка · усі філії</div>');
     p.append(it(3,'Скачати шаблон дебіторки','Філія + сума на кінець місяця · .xlsx',()=>xlSave(`Шаблон_Дебіторка_${S.month}.xlsx`,xlDzBuild()),!S.dl||isY(S.month)),
-             it(4,'Внести дебіторку','З шаблону або файлу «філія — сума» · лише факт',()=>pickXlsx((wb,file)=>{const r=xlDzParse(wb);if(r.error){toast(r.error);return}r.file=file;bulkDialog(r)}),isY(S.month)))}
+             it(4,'Внести дебіторку','З шаблону або файлу «філія — сума» · лише факт',()=>pickXlsx((wb,file)=>{const r=xlDzParse(wb);if(r.error){toast(r.error);return}r.file=file;if(!r.month&&!r.monthRaw){r.month=S.month;r.warnings[0]=`Місяця у файлі немає — взято відкритий на сайті: ${monthName(S.month,'nom').toLowerCase()} ${S.month.slice(0,4)}. Перевірте.`}bulkDialog(r)}),isY(S.month)))}
   w.append(b,p);return w}
+// дебіторка — окремий показник: її можна внести й тоді, коли залишки вже затверджено (уже внесену суму в затвердженому змінює лише адміністратор)
+const secLock=(r,d)=>{const s=d&&d.status;if(!(s==='approved'||(s==='submitted'&&!S.admin)))return false;return !(r.dzOnly&&(S.admin||typeof (d.values||{}).dz!=='number'))};
 async function secApply(r,m,sc,replace,secId){if(!S.db){toast('Немає зв’язку зі сховищем');return null}let n=0;const skip=[];const codes=new Set(SEC[secId].lines.map(l=>l[0]));
-  for(const [b,items] of Object.entries(r.items)){const bn=(branches().find(x=>x.id===b)||{}).name||b;let cur=await getSecDoc(b,m,sc,secId);const s=cur&&cur.status;if(s==='approved'||(s==='submitted'&&!S.admin)){skip.push(bn);continue}
+  for(const [b,items] of Object.entries(r.items)){const bn=(branches().find(x=>x.id===b)||{}).name||b;let cur=await getSecDoc(b,m,sc,secId);if(secLock(r,cur)){skip.push(bn);continue}
     cur=cur||{branch:b,period:m,scenario:sc,section:secId,status:'draft',values:{},comment:''};const v=Object.assign({},cur.values||{});
     if(replace)Object.keys(v).forEach(k=>{const [f,x]=k.split(':');if(x&&!items[x]&&codes.has(f))delete v[k]});
     const used=new Set();Object.entries(items).forEach(([x,it])=>{if(x==='_br'){if(it.dz!=null)v.dz=Math.round(it.dz*100)/100;return}Object.entries(it).forEach(([c,val])=>{if(val==null||!codes.has(c))return;v[c+':'+x]=Math.round(val*100)/100;used.add(c)})});
     cur.values=v;if(Array.isArray(cur.sel))cur.sel=[...new Set([...cur.sel,...Object.keys(items).filter(x=>x!=='_br')])];if(Array.isArray(cur.cols))cur.cols=[...new Set([...cur.cols,...used])];
-    cur.updatedAt=new Date().toISOString();cur.updatedBy=S.uid||null;cur.source='excel-'+secId+':'+(r.file||'');
+    cur.updatedAt=new Date().toISOString();cur.updatedBy=S.uid||null;if(r.dzOnly)cur.dzSource=r.file||'';else cur.source='excel-'+secId+':'+(r.file||'');
     try{await S.db.collection('sub').doc(docId(b,m,sc,secId)).set(cur);S.docs[docId(b,m,sc,secId)]=cur;n++}catch(e){console.error(e);skip.push(bn+' ('+errTxt(e)+')')}}
   return {n,skip}}
 function xlAddDV(buf,dvs){try{const C=XLSX.CFB;const z=C.read(new Uint8Array(buf),{type:'array'});const i=z.FullPaths.findIndex(p=>/xl\/worksheets\/sheet1\.xml$/.test(p));if(i<0)return buf;const e=z.FileIndex[i];
@@ -4624,12 +4626,12 @@ function bulkDialog(r){document.querySelectorAll('.mdl').forEach(x=>x.remove());
   if(r.warnings.length)bx.insertAdjacentHTML('beforeend',`<ul class="mdw">${r.warnings.slice(0,8).map(w=>`<li>${esc(w)}</li>`).join('')}${r.warnings.length>8?`<li>…і ще ${r.warnings.length-8}</li>`:''}</ul>`);
   const st=document.createElement('div');st.className='mdi';bx.append(st);const w=document.createElement('div');w.className='btns';const ok=document.createElement('button');ok.className='btn pri';ok.id='bkOk';ok.textContent='Записати';const cn=document.createElement('button');cn.className='btn';cn.textContent='Скасувати';cn.onclick=close;w.append(ok,cn);bx.append(w);
   const check=async()=>{ok.disabled=true;const m=sm.value;if(!m){st.textContent='Виберіть місяць.';return}if(!cnt){st.textContent='У файлі немає даних.';return}
-    const bl=[];await Promise.all(Object.keys(r.items).map(async b=>{const d=isMk?await getSecDoc(b,m,scSel.value,rsec):await getSalesDoc(b,m,isFact?'fact':'plan');const s=d&&d.status;if(isFact?(s==='approved'||s==='submitted')&&!S.admin:(s==='approved'||(s==='submitted'&&!S.admin)))bl.push((branches().find(x=>x.id===b)||{}).name||b)}));
+    const bl=[];await Promise.all(Object.keys(r.items).map(async b=>{const d=isMk?await getSecDoc(b,m,scSel.value,rsec):await getSalesDoc(b,m,isFact?'fact':'plan');const s=d&&d.status;if(isMk&&rsec!=='mk'?secLock(r,d):isFact?(s==='approved'||s==='submitted')&&!S.admin:(s==='approved'||(s==='submitted'&&!S.admin)))bl.push((branches().find(x=>x.id===b)||{}).name||b)}));
     st.innerHTML=`${esc(monthName(m))}`+(bl.length?` · <span style="color:var(--warn)">${isFact?'Факт':'План'} закрито для змін і буде пропущено: ${bl.map(esc).join(', ')}</span>`:'');ok.disabled=false};
   sm.onchange=check;check();
   ok.onclick=async()=>{ok.disabled=true;ok.textContent='Записую…';const res=isMk?await secApply(r,sm.value,scSel.value,repl&&repl.checked,rsec):await bulkApply(r,sm.value,repl&&repl.checked);close();
     if(res){const mc=sm.value!==S.month;S.month=sm.value;setMonthUI(S.month);S.scenOv=null;setScenSilent(isMk?scSel.value:isFact?'fact':'plan');S.tab=isMk?rsec:'sales';if(mc)subscribe();render();
-      toast(`${isMk?SEC[rsec].name:isFact?'Факт':isPlan?'План':'Маржу'} записано: ${res.n} філій${res.skip.length?' · пропущено: '+res.skip.join(', '):''}`)}};
+      if(!res.n)toast('Нічого не записано. Закрито для змін: '+res.skip.join(', ')+'. Натисніть «Відкрити для змін» у розділі.');else toast(`${r.dzOnly?'Дебіторку':isMk?SEC[rsec].name:isFact?'Факт':isPlan?'План':'Маржу'} записано: ${res.n} філій${res.skip.length?' · пропущено: '+res.skip.join(', '):''}`)}};
   document.body.append(ov)}
 
 async function getSecDoc(b,m,sc,sec){const id=docId(b,m,sc,sec);try{const g=await withTO(S.db.collection('sub').doc(id).get(),8000,'Читання');return g.exists?JSON.parse(JSON.stringify(g.data())):null}catch(e){return S.docs[id]?JSON.parse(JSON.stringify(S.docs[id])):null}}
