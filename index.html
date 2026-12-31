@@ -2073,7 +2073,7 @@ function calc0(sc,m,b){if(isY(m))return calcY(sc,m,b);
   const pt=z(val('fin','profit_tax',sc,m,b)),bank=z(val('fin','bank',sc,m,b)),net=ebit-pt-bank;
   const [yy,mo]=m.split('-').map(Number);const dim=new Date(yy,mo,0).getDate();
   const dzA=dzAmt(sc,b,m);const dz=dzA!=null?dzA:sales/dim*z(val('fin','dz_days',sc,m,b));const wd=val('fin','workdays',sc,m,b)||21;
-  return {pr,sales,kg,margin,cost:sales-margin,comp,lk,otherInc,compAll,tk,mkv,mkg,mk,sk,lg,ad,S:S_,L:L_,A:A_,vat,opex,ebitda,co,co0,hr,ebitdaCO:ebitda-co,at,ac,ebit,pt,bank,net,dz,stock:zst(),wc:dz+zst()+opex,stockDays:sales-margin>0&&zst()?zst()/((sales-margin)/zapWD('fact',b,m)):0,dzDays:sales>0&&dz?dz/(sales/dim):0};
+  return {pr,sales,kg,lkw:lkW(sc,b,m),margin,cost:sales-margin,comp,lk,otherInc,compAll,tk,mkv,mkg,mk,sk,lg,ad,S:S_,L:L_,A:A_,vat,opex,ebitda,co,co0,hr,ebitdaCO:ebitda-co,at,ac,ebit,pt,bank,net,dz,stock:zst(),wc:dz+zst()+opex,stockDays:sales-margin>0&&zst()?zst()/((sales-margin)/zapWD('fact',b,m)):0,dzDays:sales>0&&dz?dz/(sales/dim):0};
   function zst(){if(zst.v!=null)return zst.v;let t=null;try{let mm=m;for(let i=0;i<3&&t==null;i++){t=zapCalc('fact',b,mm).tot;if(sc!=='plan')break;mm=prevMonth(mm)}}catch(e){}return zst.v=t!=null?t:stock}
 }
 
@@ -3764,7 +3764,7 @@ function fmtShort(v){if(v==null||isNaN(v))return '—';const a=Math.abs(v);const
 
 
 // --- Бюджет
-function sumCalc(arr){const o={pr:{},sk:{},lg:{},ad:{}};const num=['sales','kg','margin','cost','comp','lk','otherInc','compAll','tk','mkv','mkg','mk','S','L','A','vat','opex','ebitda','co','co0','hr','ebitdaCO','at','ac','ebit','pt','bank','net','dz','stock','wc'];
+function sumCalc(arr){const o={pr:{},sk:{},lg:{},ad:{}};const num=['sales','kg','lkw','margin','cost','comp','lk','otherInc','compAll','tk','mkv','mkg','mk','S','L','A','vat','opex','ebitda','co','co0','hr','ebitdaCO','at','ac','ebit','pt','bank','net','dz','stock','wc'];
   num.forEach(k=>o[k]=arr.reduce((a,r)=>a+(r[k]||0),0));
   arr.forEach(r=>{Object.entries(r.pr).forEach(([id,q])=>{const t=o.pr[id]||(o.pr[id]={});Object.entries(q).forEach(([k,v])=>t[k]=(t[k]||0)+v)});['sk','lg','ad'].forEach(g=>Object.entries(r[g]).forEach(([k,v])=>o[g][k]=(o[g][k]||0)+v))});
   const daily=(v,d)=>arr.reduce((a,r)=>a+(r[v]&&r[d]?r[v]/r[d]:0),0);const dd=daily('dz','dzDays'),sd=daily('stock','stockDays');o.dzDays=dd?o.dz/dd:0;o.stockDays=sd?o.stock/sd:0;return o}
@@ -3898,9 +3898,9 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   add({id:'kg',src:['sales'],n:'Продажі, кг',f0:r=>r.kg,kind:'info',kids:pk(q=>q.kg),nopct:1,cls:'info'});
   add({id:'price',src:['sales'],n:'Середня ціна, грн/кг',f0:r=>r.kg?r.sales/r.kg:0,kind:'info',kids:pkPrice(),nopct:1,d:2,cls:'info'});
   add({src:['sales'],n:op('','Валова маржа на 1 кг, грн'),f0:r=>r.kg?r.margin/r.kg:0,kind:'info',nopct:1,d:2,cls:'info'});
-  add({src:['sales','fin'],n:op('+','Компенсації та інші доходи на 1 кг, грн'),f0:r=>r.kg?r.compAll/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Компенсації виробників',r=>r.kg?r.comp/r.kg:0],['Компенсація логістичних контрактів',r=>r.kg?z(r.lk)/r.kg:0],['Інші доходи',r=>r.kg?r.otherInc/r.kg:0]],id:'compkg'});
+  add({src:['sales','fin'],n:op('+','Компенсації та інші доходи на 1 кг, грн')+' <span class="pnote">на кг продажів</span>',keep:!!(z(pl.lk)||z(fa.lk)),f0:r=>r.kg?r.compAll/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Компенсації виробників',r=>r.kg?r.comp/r.kg:0],['Компенсація логістичних контрактів, на 1 кг ЛК',r=>r.lkw?z(r.lk)/r.lkw:0],['Інші доходи',r=>r.kg?r.otherInc/r.kg:0]],id:'compkg'});
   add({src:['sales','fin'],n:op('=','Валовий дохід на 1 кг, грн'),f0:r=>r.kg?(r.margin+r.compAll)/r.kg:0,kind:'info',nopct:1,d:2,cls:'info tsub'});
-  add({id:'opkg',src:['tk','mk','sklad','log','admin','fin'],n:op('−','Операційні витрати на 1 кг, грн'),f0:r=>r.kg?r.opex/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Витрати ТК',r=>r.kg?r.tk/r.kg:0],['Маркетинг',r=>r.kg?r.mk/r.kg:0],['Логістика',r=>r.kg?r.L/r.kg:0],['у т.ч. логістичні контракти',r=>r.kg?z((r.lg||{}).lk_trans)/r.kg:0],['Склад',r=>r.kg?r.S/r.kg:0],['Адмін філії',r=>r.kg?r.A/r.kg:0],['ПДВ',r=>r.kg?r.vat/r.kg:0]]});
+  add({id:'opkg',src:['tk','mk','sklad','log','admin','fin'],n:op('−','Операційні витрати на 1 кг, грн')+' <span class="pnote">на кг продажів</span>',keep:!!(z((pl.lg||{}).lk_trans)||z((fa.lg||{}).lk_trans)),f0:r=>r.kg?r.opex/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Витрати ТК',r=>r.kg?r.tk/r.kg:0],['Маркетинг',r=>r.kg?r.mk/r.kg:0],['Логістика',r=>r.kg?r.L/r.kg:0],['Логістичні контракти, на 1 кг ЛК',r=>r.lkw?z((r.lg||{}).lk_trans)/r.lkw:0],['Склад',r=>r.kg?r.S/r.kg:0],['Адмін філії',r=>r.kg?r.A/r.kg:0],['ПДВ',r=>r.kg?r.vat/r.kg:0]]});
     add({src:['*'],n:op('=','Чистий прибуток на 1 кг, грн'),f0:r=>r.kg?r.ebitda/r.kg:0,kind:'info',nopct:1,d:2,cls:'info tsub'});
   sec('Робочий капітал (баланс)',{f0:r=>r.wc,kind:'info',nopct:1,tn:'робочий капітал',src:['*']});
   add({src:['sales','fin'],n:'Дебіторська заборгованість',f0:r=>r.dz,kind:'info',nopct:1});
@@ -4881,6 +4881,7 @@ function logiCalc(b,m){if(isY(m))return logiCalcY(logiCalc,b,m);const L=LGm(m),P
   return {lines,src:{fuel:'calc',parts:'calc',hired:'calc',lk_trans:'calc',gps:'calc',...Object.fromEntries(Object.keys(lines).filter(k=>/^zp_|^tax$/.test(k)).map(k=>[k,'staff']))},
     m:{W,D,T,capAvg,l100,norm,R,U,E,ep,ownCap,ownKg,H,Oh,Rh,hCapU,hLoadU,hSet:!!(hCap||hLoad!=null),km,tripKm,ekm,fp,hiredTrip,perDay:D?W/D:0,ownPerDay:D?ownCap/D:0,lk:LK,load:(U+E)&&R?ownKg/((U+E)*R)*100:0,kg,staffFrom:st.from,staffCnt:st.cnt}}}
 // Логістичні контракти: кг плану ЛК ÷ робочі дні → ходок на день (округлення вгору) за тоннажем ЛК → ходок за місяць × вартість ходки ЛК
+function lkW(sc,b,m){if(sc!=='plan'){const d=getDoc('sales','fact',b,m);let s=0;if(d&&d.values)Object.entries(d.values).forEach(([k,v])=>{if(k.startsWith('lk_kg:')&&typeof v==='number')s+=v});if(s>0||sc==='fact')return s}return Object.values(lkKg(b,m)).reduce((a,x)=>a+x,0)}
 function lkKg(b,m){const d=getDoc('sales','plan',b,m);const o={};if(d&&d.values)Object.entries(d.values).forEach(([k,v])=>{if(k.startsWith('lk_kg:')&&typeof v==='number'&&v>0)o[k.slice(6)]=v});return o}
 function lkCalc(b,m,D,par,P){const kg=lkKg(b,m);const W=Object.values(kg).reduce((a,x)=>a+x,0);const cap=z(par.lk_cap??P.lk_cap),trip=z(par.lk_trip??P.lk_trip);
   const perDay=D?W/D:0,tpd=W&&cap?Math.ceil(perDay/cap-1e-9):0,trips=tpd*D;return {kg,W,D,cap,trip,perDay,tpd,trips,cost:trips*trip,load:tpd&&cap?perDay/(tpd*cap)*100:0}}
