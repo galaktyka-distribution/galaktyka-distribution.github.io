@@ -1039,7 +1039,8 @@ input.v.blink{animation:cellBlink .8s ease-in-out infinite;border-color:var(--wa
 .pl tr.lv2 td.n{color:#3c4c57}html[data-skin=cosmos] .pl tr.lv2 td.n,html[data-nvcos] .pl tr.lv2 td.n{color:#c9c7e6}
 .pl tr.lv3 td{background:color-mix(in srgb,var(--soft) 80%,var(--panel));font-size:12px}
 .pl tr.lv3 td.lbl{padding-left:74px;color:var(--muted);background-image:linear-gradient(var(--accent-soft),var(--accent-soft)),linear-gradient(var(--line),var(--line));background-size:2px 100%,2px 100%;background-position:29px 0,55px 0;background-repeat:no-repeat}
-.pl tr.lv3 td.n{color:var(--muted)}
+.pl tr.lv3 td.n{color:var(--muted)}.pl tr.lv3.g3 td.lbl{cursor:pointer;color:var(--ink)}
+.pl tr.lv4 td{background:var(--soft);font-size:12px}.pl tr.lv4 td.lbl{padding-left:102px;color:var(--muted);background-image:linear-gradient(var(--accent-soft),var(--accent-soft)),linear-gradient(var(--line),var(--line)),linear-gradient(var(--line),var(--line));background-size:2px 100%;background-position:29px 0,55px 0,83px 0;background-repeat:no-repeat}.pl tr.lv4 td.n{color:var(--muted)}
 .olv{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:10px;background:var(--soft)}
 .olv span{font-size:12px;color:var(--muted);padding:0 6px 0 8px}
 .olv button{min-width:30px;height:28px;border:1px solid transparent;border-radius:7px;background:none;font:600 13px var(--f-ui);color:var(--muted);cursor:pointer}
@@ -3862,7 +3863,7 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   const add=(o)=>{const p=o.f0(pl),f=o.f0(fa);if(!o.keep&&!p&&!f)return;R.push(Object.assign({p,f,sn:cs,lvl:1},o));if(o.kids&&S.open[o.id])o.kids.forEach(k=>{const a=k[1](pl),b=k[1](fa);if(!(a||b))return;
     const sub=(k[2]||[]).filter(x=>x[1](pl)||x[1](fa));const key=sub.length?o.id+':'+(k[3]||k[0]):null;const o3=key?isOpen3(key):false;
     R.push({n:k[0],p:a,f:b,cls:'ch'+(key?' g2':'')+(o3?' open':''),lvl:2,key3:key,kind:o.kind,nopct:o.nopct,d:o.d,sn:cs,src:o.src});
-    if(o3)sub.forEach(x=>R.push({n:x[0],p:x[1](pl),f:x[1](fa),cls:'ch2',lvl:3,kind:o.kind,nopct:o.nopct,d:o.d,sn:cs,src:o.src}))})};
+    if(o3)sub.forEach(x=>{const s4=(x[2]||[]).filter(y=>y[1](pl)||y[1](fa)),k4=s4.length?key+':'+(x[3]||x[0]):null,o4=k4?isOpen3(k4):false;R.push({n:x[0],p:x[1](pl),f:x[1](fa),cls:'ch2'+(k4?' g3':'')+(o4?' open':''),lvl:3,key3:k4,kind:o.kind,nopct:o.nopct,d:o.d,sn:cs,src:o.src});if(o4)s4.forEach(y=>R.push({n:y[0],p:y[1](pl),f:y[1](fa),cls:'ch3',lvl:4,kind:o.kind,nopct:o.nopct,d:o.d,sn:cs,src:o.src}))})})};
   const pk=fn=>catalog().map(c=>[c.name,r=>(c.brands||[]).reduce((a,b)=>a+z(fn(r.pr[b.id]||{})),0),(c.brands||[]).length>1?c.brands.map(b=>[b.name,r=>z(fn(r.pr[b.id]||{}))]):null,c.id]);
   const pkPrice=()=>catalog().map(c=>[c.name,r=>{let s=0,k=0;(c.brands||[]).forEach(b=>{const q=r.pr[b.id];if(q){s+=q.sales;k+=q.kg}});return k?s/k:0},(c.brands||[]).length>1?c.brands.map(b=>[b.name,r=>{const q=r.pr[b.id];return q&&q.kg?q.sales/q.kg:0}]):null,c.id]);
   const lines=(s,key)=>SEC[s].lines.filter(l=>!l[3]).map(([k,n])=>[n,r=>r[key][k]]);
@@ -3877,7 +3878,7 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   add({src:['sales','fin'],n:op('=','Валовий дохід'),f0:r=>r.margin+r.compAll,kind:'inc',cls:'tsub',keep:1});
   sec('Операційні витрати',{f0:r=>r.opex,kind:'exp',tn:'разом витрати',src:['tk','mk','sklad','log','admin','fin']});
   add({id:'tk',src:['tk'],n:op('−','Витрати ТК'),f0:r=>r.tk,kind:'exp',kids:pk(q=>q.tk)});
-  add({id:'mk',src:['mk'],n:op('−','Маркетинг'),f0:r=>r.mk,kind:'exp',kids:pk(q=>z(q.mkv)+z(q.mkg))});
+  add({id:'mk',src:['mk'],n:op('−','Маркетинг'),f0:r=>r.mk,kind:'exp',kids:[['За рахунок виробника',r=>z(r.mkv),pk(q=>q.mkv),'v'],['За рахунок Галактики',r=>z(r.mkg),pk(q=>q.mkg),'g']]});
   add({id:'log',src:['log'],n:op('−','Логістика'),f0:r=>r.L,kind:'exp',kids:lines('log','lg')});
   add({id:'sklad',src:['sklad'],n:op('−','Склад'),f0:r=>r.S,kind:'exp',kids:lines('sklad','sk')});
   add({id:'admin',src:['admin'],n:op('−','Адмін філії'),f0:r=>r.A,kind:'exp',kids:lines('admin','ad')});
@@ -3982,7 +3983,7 @@ function expRows(net,bid,lvl,sel){const sv={b:S.branch,sc:S.bScope,o:S.open,o3:S
         if(ZPN[par]){const kids=[];let j=i+1;while(j<r.R.length&&r.R[j].lvl>1){kids.push(r.R[j]);j++}const zp=kids.filter(k=>ZPN[par].has(k.n)),ot=kids.filter(k=>!ZPN[par].has(k.n));
           if(zp.length){out.push({n:LG_ZP_TT[par],p:zp.reduce((a,k)=>a+z(k.p),0),f:zp.reduce((a,k)=>a+z(k.f),0),lvl:2,kind:x.kind,zg:1});zp.forEach(k=>out.push(Object.assign({},k,{lvl:3})))}
           ot.forEach(k=>out.push(k));i=j-1}continue}out.push(x)}
-    const L=lvl||3;return {R:out.filter(x=>x.sec||(x.lvl||1)<=L),pl:r.pl,fa:r.fa}}finally{S.branch=sv.b;S.bScope=sv.sc;S.open=sv.o;S.open3=sv.o3;S.lvl4=sv.l4;CC={},MEMO={}}}
+    const L=!lvl||lvl>=3?9:lvl;return {R:out.filter(x=>x.sec||(x.lvl||1)<=L),pl:r.pl,fa:r.fa}}finally{S.branch=sv.b;S.bScope=sv.sc;S.open=sv.o;S.open3=sv.o3;S.lvl4=sv.l4;CC={},MEMO={}}}
 const expTxt=n=>String(n).replace(/<span class="pnote">.*?<\/span>/,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 // Оформлення вигрузки: товста рамка навколо кожного блоку колонок і темніший фон у «Відхилення» та «Виконання»
 const EXP_DK={'':'DCE6EC','EEF3F6':'C9D8E1','FFF4D6':'F1DB9A','E4F0F4':'BFD9E3','0F5F7A':'0A3D50','3D7F99':'28596D'};
