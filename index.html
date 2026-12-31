@@ -1036,7 +1036,7 @@ input.v.blink{animation:cellBlink .8s ease-in-out infinite;border-color:var(--wa
 .pl tr.lv2 td{background:color-mix(in srgb,var(--soft) 45%,var(--panel));font-size:12.5px}
 .pl tr.lv2 td.lbl{padding-left:48px;color:var(--ink);background-image:linear-gradient(var(--accent-soft),var(--accent-soft));background-size:2px 100%;background-position:29px 0;background-repeat:no-repeat}
 .pl tr.lv2.g2 td.lbl{cursor:pointer;font-weight:600}
-.pl tr.lv2 td.n{color:#3c4c57}
+.pl tr.lv2 td.n{color:#3c4c57}html[data-skin=cosmos] .pl tr.lv2 td.n,html[data-nvcos] .pl tr.lv2 td.n{color:#c9c7e6}
 .pl tr.lv3 td{background:color-mix(in srgb,var(--soft) 80%,var(--panel));font-size:12px}
 .pl tr.lv3 td.lbl{padding-left:74px;color:var(--muted);background-image:linear-gradient(var(--accent-soft),var(--accent-soft)),linear-gradient(var(--line),var(--line));background-size:2px 100%,2px 100%;background-position:29px 0,55px 0;background-repeat:no-repeat}
 .pl tr.lv3 td.n{color:var(--muted)}
@@ -3899,7 +3899,7 @@ function budgetRows(){const pl=C('plan'),fa=C('ff');const R=[];
   add({src:['sales'],n:op('','Валова маржа на 1 кг, грн'),f0:r=>r.kg?r.margin/r.kg:0,kind:'info',nopct:1,d:2,cls:'info'});
   add({src:['sales','fin'],n:op('+','Компенсації та інші доходи на 1 кг, грн'),f0:r=>r.kg?r.compAll/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Компенсації виробників',r=>r.kg?r.comp/r.kg:0],['Компенсація логістичних контрактів',r=>r.kg?z(r.lk)/r.kg:0],['Інші доходи',r=>r.kg?r.otherInc/r.kg:0]],id:'compkg'});
   add({src:['sales','fin'],n:op('=','Валовий дохід на 1 кг, грн'),f0:r=>r.kg?(r.margin+r.compAll)/r.kg:0,kind:'info',nopct:1,d:2,cls:'info tsub'});
-  add({id:'opkg',src:['tk','mk','sklad','log','admin','fin'],n:op('−','Операційні витрати на 1 кг, грн'),f0:r=>r.kg?r.opex/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Витрати ТК',r=>r.kg?r.tk/r.kg:0],['Маркетинг',r=>r.kg?r.mk/r.kg:0],['Логістика',r=>r.kg?r.L/r.kg:0],['Склад',r=>r.kg?r.S/r.kg:0],['Адмін філії',r=>r.kg?r.A/r.kg:0],['ПДВ',r=>r.kg?r.vat/r.kg:0]]});
+  add({id:'opkg',src:['tk','mk','sklad','log','admin','fin'],n:op('−','Операційні витрати на 1 кг, грн'),f0:r=>r.kg?r.opex/r.kg:0,kind:'info',nopct:1,d:2,cls:'info',kids:[['Витрати ТК',r=>r.kg?r.tk/r.kg:0],['Маркетинг',r=>r.kg?r.mk/r.kg:0],['Логістика',r=>r.kg?r.L/r.kg:0],['у т.ч. логістичні контракти',r=>r.kg?z((r.lg||{}).lk_trans)/r.kg:0],['Склад',r=>r.kg?r.S/r.kg:0],['Адмін філії',r=>r.kg?r.A/r.kg:0],['ПДВ',r=>r.kg?r.vat/r.kg:0]]});
     add({src:['*'],n:op('=','Чистий прибуток на 1 кг, грн'),f0:r=>r.kg?r.ebitda/r.kg:0,kind:'info',nopct:1,d:2,cls:'info tsub'});
   sec('Робочий капітал (баланс)',{f0:r=>r.wc,kind:'info',nopct:1,tn:'робочий капітал',src:['*']});
   add({src:['sales','fin'],n:'Дебіторська заборгованість',f0:r=>r.dz,kind:'info',nopct:1});
