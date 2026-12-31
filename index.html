@@ -336,7 +336,7 @@ table.pl{border-collapse:separate;border-spacing:0}
 .rgrid.wref td input.v{margin-bottom:0}
 .rgrid td.hasref{position:relative}.rgrid td.hasref input.v{padding-left:50px}
 .rgrid .ref{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:10.5px;font-weight:600;line-height:18px;height:18px;padding:0 5px;border-radius:9px;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:help;z-index:2;background:var(--soft);color:var(--muted)}
-.rgrid .ref.none{display:none}.rgrid .ref.up{background:var(--good-soft);color:var(--good)}.rgrid .ref.dn{background:var(--bad-soft);color:var(--bad)}.rgrid .ref:hover{z-index:40;box-shadow:0 0 0 1px currentColor}
+.grid.rgrid thead th{z-index:6}.grid.rgrid thead th:first-child{z-index:7}.rgrid .ref.none{display:none}.rgrid .ref.up{background:var(--good-soft);color:var(--good)}.rgrid .ref.dn{background:var(--bad-soft);color:var(--bad)}.rgrid .ref:hover{z-index:40;box-shadow:0 0 0 1px currentColor}
 .rgrid .ref[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);white-space:pre;background:var(--ink);color:#fff;font-weight:500;font-size:12px;line-height:1.45;padding:7px 10px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:30;pointer-events:none}
 .qf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f6f8fb)}
 .qf .qfl{font-size:13px}.qf .qfp{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.qf .qfp input{width:70px;text-align:right}
